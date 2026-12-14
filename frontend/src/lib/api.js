@@ -56,8 +56,8 @@ async function toApiError(res) {
   return new ApiError(res.status, body?.error ?? { message: `Request failed (${res.status})` });
 }
 
-async function send(url, { method, body, signal, token }) {
-  const headers = {};
+async function send(url, { method, body, signal, token, headers: extra }) {
+  const headers = { ...extra };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   try {
@@ -98,11 +98,14 @@ export function refreshSession() {
 }
 
 // api('/vouchers', { query, method, body, signal, raw })
-// raw: true returns the Response (for file downloads).
-export async function api(path, { method = 'GET', query, body, signal, raw = false } = {}) {
+// raw: true returns the Response (for file downloads). headers: e.g. Idempotency-Key.
+export async function api(
+  path,
+  { method = 'GET', query, body, signal, raw = false, headers } = {},
+) {
   const url = buildUrl(path, query);
   const tokenUsed = accessToken;
-  let res = await send(url, { method, body, signal, token: tokenUsed });
+  let res = await send(url, { method, body, signal, headers, token: tokenUsed });
 
   if (res.status === 401 && !path.startsWith('/auth/')) {
     // Another call may already have refreshed while this one was out: just retry.
@@ -117,7 +120,7 @@ export async function api(path, { method = 'GET', query, body, signal, raw = fal
         throw err;
       }
     }
-    res = await send(url, { method, body, signal, token: accessToken });
+    res = await send(url, { method, body, signal, headers, token: accessToken });
   }
 
   if (!res.ok) throw await toApiError(res);

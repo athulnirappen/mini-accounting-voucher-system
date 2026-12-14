@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { HomePage } from '../features/home/HomePage.jsx';
+import { VoucherFormPage } from '../features/vouchers/VoucherFormPage.jsx';
 import { AppLayout } from '../layout/AppLayout.jsx';
 import { RequireAuth, RequirePermission } from './guards.jsx';
 import { NotFound, Placeholder } from './pages.jsx';
@@ -20,7 +21,11 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           page('vouchers', 'voucher.view', 'Vouchers'),
-          page('vouchers/new', 'voucher.create', 'New voucher'),
+          {
+            element: <RequirePermission perm="voucher.create" />,
+            children: [{ path: 'vouchers/new', element: <VoucherFormPage /> }],
+          },
+          page('vouchers/:id', 'voucher.view', 'Voucher'),
           page('reports/statement', 'report.view', 'Statement'),
           page('reports/trial-balance', 'report.view', 'Trial Balance'),
           page('reports/day-book', 'report.view', 'Day Book'),

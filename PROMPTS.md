@@ -164,3 +164,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** every later screen sits inside this shell, and the two riskiest client rules (access token in memory only; never two refresh calls at once) belong in one tested HTTP client before any screen uses it.
 
 **Review:** tests committed red first. I tightened one of the AI's own tests before committing: the "late 401" case only asserted "at most 2 refreshes", which proved nothing; it now asserts zero refreshes and a retry with the new token. `react-router` 8 needs React 19, so the AI pinned 7.x to keep the stack's React 18. Smoke-tested through the Vite proxy against a seeded in-memory database (not Atlas): deep links, wrong password, login cookie flags, refresh rotation on reload, and branch switch surviving a reload.
+
+---
+
+## 14. Voucher form (block 12)
+
+> ok
+
+(Approving the AI's proposed next step: "block 12: the voucher form: line grid with live totals using the same money rules as the server, amounts with thousand separators, next-number preview, errors under each field, no double save, keyboard shortcuts and a Discard changes? prompt.")
+
+**Why:** the form is where users enter money, so its live numbers must match what the server will post, and a double click must never create two vouchers.
+
+**Review:** tests committed red first. The live-totals test imports the backend's own posting engine and compares it with the form's maths on 3,000 random lines, so "same money utils" is proven, not assumed. No double save is two guards: buttons and Ctrl+S ignore a second press while saving, and the same body always goes with the same Idempotency-Key (checked against the real API: two parallel saves gave one voucher, 201 then a 200 replay). Bodies built by the form's own helpers were posted to a seeded in-memory API: worked example 1,492.22 / 74.61 / 1,566.83 equal to the server preview, RV, JV, draft without a number, and server errors landing on form field names.

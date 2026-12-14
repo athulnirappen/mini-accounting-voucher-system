@@ -1,4 +1,9 @@
-export function Button({ variant = 'primary', className = '', busy = false, children, ...props }) {
+import { forwardRef } from 'react';
+
+export const Button = forwardRef(function Button(
+  { variant = 'primary', className = '', busy = false, children, ...props },
+  ref,
+) {
   const styles = {
     primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-teal-700/50',
     secondary:
@@ -8,6 +13,7 @@ export function Button({ variant = 'primary', className = '', busy = false, chil
   };
   return (
     <button
+      ref={ref}
       type="button"
       disabled={busy || props.disabled}
       aria-busy={busy || undefined}
@@ -18,7 +24,7 @@ export function Button({ variant = 'primary', className = '', busy = false, chil
       {children}
     </button>
   );
-}
+});
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return (

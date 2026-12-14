@@ -148,3 +148,45 @@ describe('voucher form helpers', () => {
     });
   });
 });
+
+describe('no double save: one idempotency key per body', () => {
+  it('the same body keeps its key (a retry or a double click is replayed, not saved twice)', async () => {
+    const { createKeyKeeper } = await import('./voucherForm.js');
+    let n = 0;
+    const keys = createKeyKeeper(() => `k${++n}`);
+    const body = { type: 'SI', lines: [{ qty: 1 }] };
+    expect(keys.keyFor(body)).toBe('k1');
+    expect(keys.keyFor({ ...body })).toBe('k1');
+    // the user changed the voucher after a failed attempt: a new save, a new key
+    expect(keys.keyFor({ ...body, reference: 'X' })).toBe('k2');
+    keys.reset(); // after a successful save the next voucher starts fresh
+    expect(keys.keyFor(body)).toBe('k3');
+  });
+});
+
+describe('previewReady', () => {
+  it('asks the server only when the voucher could be posted', async () => {
+    const { previewReady } = await import('./voucherForm.js');
+    const line = { itemId: 'i1', qty: 1 };
+    expect(previewReady({ type: 'SI', partyId: 'p', lines: [line] })).toBe(true);
+    expect(previewReady({ type: 'SI', lines: [line] })).toBe(false);
+    expect(previewReady({ type: 'SI', partyId: 'p', lines: [] })).toBe(false);
+    expect(previewReady({ type: 'SI', partyId: 'p', lines: [{ description: 'x', qty: 1 }] })).toBe(
+      false,
+    ); // no rate
+    expect(previewReady({ type: 'RV', partyId: 'p', cashBankAccountId: 'c', amount: 5 })).toBe(
+      true,
+    );
+    expect(previewReady({ type: 'RV', partyId: 'p', cashBankAccountId: 'c' })).toBe(false);
+    expect(
+      previewReady({
+        type: 'JV',
+        lines: [
+          { accountId: 'a', debit: 5 },
+          { accountId: 'b', credit: 5 },
+        ],
+      }),
+    ).toBe(true);
+    expect(previewReady({ type: 'JV', lines: [{ accountId: 'a', debit: 5 }] })).toBe(false);
+  });
+});
