@@ -28,3 +28,12 @@ describe('money (integer fils, like the server)', () => {
     expect(parseMajor('99999999999999').ok).toBe(false); // above the API limit
   });
 });
+
+describe('formatBalance: Dr / Cr instead of a sign', () => {
+  it('debit balances are Dr, credit balances are Cr, zero is plain', async () => {
+    const { formatBalance } = await import('./money.js');
+    expect(formatBalance(213366)).toBe('2,133.66 Dr');
+    expect(formatBalance(-500)).toBe('5.00 Cr');
+    expect(formatBalance(0)).toBe('0.00');
+  });
+});

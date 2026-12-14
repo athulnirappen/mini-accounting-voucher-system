@@ -200,3 +200,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** the brief requires the Admin to edit permissions from a tick grid, and the masters must be editable without touching the database.
 
 **Review:** tests committed red first (patch bodies, form conversions, tick grid, branch-role rows). Two bugs found and fixed test-first: (1) react-hook-form leaves disabled inputs out of the values, so a system account's locked fields looked "changed"; the first test for it passed falsely because Vitest's `toEqual` ignores `undefined` keys, so it now checks `Object.keys`. (2) A duplicate-code error also reported `companyId` as a field (it is part of the unique key, not user input); the error handler now leaves the scope fields out. Every body the screens build was sent to a seeded in-memory API: create/patch, server guards (system account, FY overlap, self-lockout), a new user logging in with one role per branch, and deactivation ending her session at once.
+
+---
+
+## 17. Report screens (block 15)
+
+> i think after block 15 we can get the app
+
+(Approving the AI's proposed next step: "block 15: the report screens (Statement, Trial Balance, Day Book, P&L, Balance Sheet) with the all-branches view and CSV/XLSX download buttons.")
+
+**Why:** this is the last required screen; after it every L1/L2 feature is usable on the live site, and what remains is documentation and the video.
+
+**Review:** tests committed red first (report filters in the URL, which parameters each report takes, download file names that can never be a path, Dr / Cr balance wording). The screens' own query builder was run against a seeded in-memory API with vouchers in two branches: statement opening 1,566.83 Dr → closing 2,133.66 Dr, all-branches statement closing 3,700.49 Dr, TB / P&L split per branch plus combined, Balance Sheet balanced, and exports holding every row even when page 2 was on screen.

@@ -42,3 +42,9 @@ export const mulQtyRate = (qty, rateMinor) => toInteger(new D(String(qty)).times
 export const percentOf = (minor, pct) => toInteger(new D(minor).times(String(pct)).div(100));
 export const sumMinor = (values) => values.reduce((acc, v) => acc + v, 0); // integers: exact
 export const subMinor = (a, b) => a - b; // integers: exact
+
+// A running balance (debit - credit) as accountants read it: 2,133.66 Dr / 5.00 Cr
+export function formatBalance(minor) {
+  if (minor === 0) return '0.00';
+  return minor > 0 ? `${formatMinor(minor)} Dr` : `${formatMinor(-minor)} Cr`;
+}

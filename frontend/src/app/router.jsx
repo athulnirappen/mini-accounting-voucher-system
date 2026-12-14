@@ -3,6 +3,13 @@ import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { RolesPage } from '../features/admin/RolesPage.jsx';
 import { UsersPage } from '../features/admin/UsersPage.jsx';
 import { HomePage } from '../features/home/HomePage.jsx';
+import {
+  BalanceSheetPage,
+  DayBookPage,
+  ProfitLossPage,
+  TrialBalancePage,
+} from '../features/reports/ReportPages.jsx';
+import { StatementPage } from '../features/reports/StatementPage.jsx';
 import { CompanyPage } from '../features/masters/CompanyPage.jsx';
 import {
   AccountsPage,
@@ -16,12 +23,7 @@ import { VoucherListPage } from '../features/vouchers/VoucherListPage.jsx';
 import { VoucherViewPage } from '../features/vouchers/VoucherViewPage.jsx';
 import { AppLayout } from '../layout/AppLayout.jsx';
 import { RequireAuth, RequirePermission } from './guards.jsx';
-import { NotFound, Placeholder } from './pages.jsx';
-
-const page = (path, perm, title) => ({
-  element: <RequirePermission perm={perm} />,
-  children: [{ path, element: <Placeholder title={title} /> }],
-});
+import { NotFound } from './pages.jsx';
 
 // A built screen behind a permission key
 const screen = (path, perm, element) => ({
@@ -53,11 +55,11 @@ export const router = createBrowserRouter([
             element: <RequirePermission perm="voucher.edit" />,
             children: [{ path: 'vouchers/:id/edit', element: <VoucherEditPage /> }],
           },
-          page('reports/statement', 'report.view', 'Statement'),
-          page('reports/trial-balance', 'report.view', 'Trial Balance'),
-          page('reports/day-book', 'report.view', 'Day Book'),
-          page('reports/profit-loss', 'report.view', 'Profit & Loss'),
-          page('reports/balance-sheet', 'report.view', 'Balance Sheet'),
+          screen('reports/statement', 'report.view', <StatementPage />),
+          screen('reports/trial-balance', 'report.view', <TrialBalancePage />),
+          screen('reports/day-book', 'report.view', <DayBookPage />),
+          screen('reports/profit-loss', 'report.view', <ProfitLossPage />),
+          screen('reports/balance-sheet', 'report.view', <BalanceSheetPage />),
           screen('masters/accounts', 'master.view', <AccountsPage />),
           screen('masters/parties', 'master.view', <PartiesPage />),
           screen('masters/items', 'master.view', <ItemsPage />),
