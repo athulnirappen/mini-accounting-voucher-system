@@ -116,3 +116,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** edit and cancel change posted money, so they need the same all-or-nothing transaction as save, and they are required test 4.
 
 **Review:** tests committed red first. Mutation checks: an edit that appends rows instead of replacing them, skipping the old-date lock check, and removing the invoice "link guard" each made a test fail. Without the guard, a parallel "cancel invoice" and "link receipt" BOTH succeeded every time, leaving a cancelled invoice with a posted receipt still linked to it.
+
+---
+
+## 10. Voucher list, view, history and branch isolation (block 7)
+
+> do it
+
+(Approving the AI's proposed next step: "block 7: the voucher list with filters, search and server-side pagination, the single-voucher view with its ledger rows, the History endpoint, and the branch-isolation tests (required test 5).")
+
+**Why:** the console and the History tab are the main read screens, and branch isolation (test 5) and the role matrix on real routes (test 6) can only be proven once the read routes exist.
+
+**Review:** tests committed red first. Mutation check: removing `branchId` from the list and history queries made both isolation tests fail.

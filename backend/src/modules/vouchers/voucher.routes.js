@@ -6,6 +6,7 @@ import * as vouchers from './voucher.controller.js';
 import {
   cancelBodySchema,
   idParamsSchema,
+  listQuerySchema,
   nextNumberQuerySchema,
   voucherBodySchema,
 } from './voucher.schema.js';
@@ -57,4 +58,23 @@ voucherRoutes.delete(
   requirePermission('voucher.delete'),
   validate({ params: idParamsSchema }),
   vouchers.remove,
+);
+// Read routes. '/:id' is registered after '/next-number' so that path is not taken as an id.
+voucherRoutes.get(
+  '/',
+  requirePermission('voucher.view'),
+  validate({ query: listQuerySchema }),
+  vouchers.list,
+);
+voucherRoutes.get(
+  '/:id',
+  requirePermission('voucher.view'),
+  validate({ params: idParamsSchema }),
+  vouchers.getOne,
+);
+voucherRoutes.get(
+  '/:id/history',
+  requirePermission('voucher.view'),
+  validate({ params: idParamsSchema }),
+  vouchers.history,
 );

@@ -193,7 +193,7 @@ const OPTIONAL_FIELDS = [
   'narration',
 ];
 
-async function findInScope(user, id) {
+export async function findInScope(user, id) {
   const voucher = await Voucher.findOne({
     _id: id,
     companyId: user.companyId,

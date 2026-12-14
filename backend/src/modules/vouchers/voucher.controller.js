@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError.js';
 import { asyncHandler } from '../../utils/asyncHandler.js';
 import { requestContext } from '../../utils/requestContext.js';
+import * as reads from './voucher.read.service.js';
 import * as vouchers from './voucher.service.js';
 
 export const nextNumber = asyncHandler(async (req, res) => {
@@ -69,4 +70,16 @@ export const remove = asyncHandler(async (req, res) => {
     ctx: requestContext(req),
   });
   res.status(204).end();
+});
+
+export const list = asyncHandler(async (req, res) => {
+  res.json(await reads.listVouchers(req.user, req.valid.query));
+});
+
+export const getOne = asyncHandler(async (req, res) => {
+  res.json(await reads.getVoucher(req.user, req.valid.params.id));
+});
+
+export const history = asyncHandler(async (req, res) => {
+  res.json(await reads.voucherHistory(req.user, req.valid.params.id));
 });

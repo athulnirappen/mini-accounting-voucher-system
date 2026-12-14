@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { VOUCHER_TYPES } from '../../config/constants.js';
+import { VOUCHER_STATUSES, VOUCHER_TYPES } from '../../config/constants.js';
 import { CASH_TYPES, ITEM_TYPES } from '../../services/posting/index.js';
 import { isoDate, minorAmount, objectId, percent, quantity } from '../../utils/zodTypes.js';
 
@@ -62,4 +62,15 @@ export const idParamsSchema = z.object({ id: objectId });
 
 export const cancelBodySchema = z.object({
   reason: z.string({ error: 'Give a reason' }).trim().min(3, 'Give a reason').max(500),
+});
+
+export const listQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  type: z.enum(VOUCHER_TYPES).optional(),
+  status: z.enum(VOUCHER_STATUSES).optional(),
+  partyId: objectId.optional(),
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  search: z.string().trim().max(100).optional(),
 });
