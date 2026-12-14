@@ -4,13 +4,15 @@ import mongoose from 'mongoose';
 export async function connectDb(uri) {
   if (!uri) {
     console.warn('[db] MONGODB_URI is not set; skipping connection');
-    return;
+    return false;
   }
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
     console.log('[db] connected');
+    return true;
   } catch (err) {
     console.error('[db] connection failed:', err.message);
+    return false;
   }
 }
 

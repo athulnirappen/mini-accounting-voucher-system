@@ -56,7 +56,7 @@ describe('POST /auth/login', () => {
       .post('/api/v1/auth/login')
       .set('User-Agent', 'vitest')
       .send({ email: 'clerk@demo.test', password: 'wrong-password' });
-    const rows = await AuditLog.find().sort({ at: 1 }).lean();
+    const rows = await AuditLog.find().sort({ at: 1, _id: 1 }).lean();
     expect(rows.map((r) => r.action)).toEqual(['login', 'login_failed']);
     expect(rows[1]).toMatchObject({ userName: 'clerk@demo.test', userAgent: 'vitest' });
   });

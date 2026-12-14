@@ -19,7 +19,7 @@
 | Party balances | Ledger rows post to the **control account** (Customers / Suppliers) **plus** `partyId`. | The Trial Balance shows control totals. Party statements filter by `partyId`. |
 | Receipt ↔ invoice link (L2) | A receipt may carry `againstInvoiceId` (one invoice). Cancelling an invoice is blocked while any posted receipt points to it; unlinking means editing the receipt to clear the field. L3 upgrades this to `allocations[]` across several invoices. | Needed for the L2 rule "an invoice with a linked receipt cannot be cancelled until the receipt is unlinked", without waiting for L3 allocation. |
 | Audit immutability | No update or delete routes. Mongoose `pre` hooks throw on `update*`, `delete*`, `findOneAndUpdate` and `replaceOne` for `AuditLog`. (Optional: an Atlas DB user with insert/find only on that collection.) | "No API can change it." This is enforced in code, and can also be enforced by the DB if time allows. |
-| Auth | Short-lived access JWT (15 min) in memory on the client. Refresh JWT (7 d) in an **httpOnly, Secure, SameSite=Lax** cookie, stored **hashed** and **rotated** on each use. In production, a **Vercel rewrite** proxies `/api/*` to Render, so the browser sees one domain. | This is the standard pattern. With the rewrite, the cookie is same-site, so Safari and other browsers that block third-party cookies don't break login. |
+| Auth | Short-lived access JWT (15 min) in memory on the client. Refresh token (7 d, a **random opaque string**, not a JWT: it is looked up in the DB on every use, so a signature adds nothing) in an **httpOnly, Secure, SameSite=Lax** cookie, stored **hashed** and **rotated** on each use; reusing an old token revokes its whole login family. In production, a **Vercel rewrite** proxies `/api/*` to Render, so the browser sees one domain. | This is the standard pattern. With the rewrite, the cookie is same-site, so Safari and other browsers that block third-party cookies don't break login. |
 | No double save | Disable the button while a save is pending, **plus** an `Idempotency-Key` header. The voucher has a unique index on `{companyId, idempotencyKey}`. | Covers double clicks, retries and flaky networks. |
 | Frontend data | **TanStack Query** for server state, a small React context for auth and branch, **React Hook Form + Zod** for the voucher form, and **Tailwind**. | Less boilerplate than RTK for a CRUD-heavy app. Zod schemas are shared in spirit with the backend. |
 | Tests | **Vitest + Supertest + mongodb-memory-server (replica set)**. The risky parts are tested first. | Real transactions in tests. Fast. |
@@ -124,7 +124,7 @@ All amounts are integer minor units. Every collection carries `companyId`. Branc
 - Permission keys: `voucher.view`, `voucher.create`, `voucher.post`, `voucher.edit`, `voucher.cancel`, `voucher.delete`, (L3) `voucher.approve`, `report.view`, `report.allBranches`, `master.view`, `master.manage`, `user.manage`, `audit.view`
 - Admin edits these from the tick grid.
 
-**RefreshToken**: `userId`, `tokenHash`, `expiresAt`, `revokedAt`, `replacedBy`, `ip`, `userAgent`
+**RefreshToken**: `userId`, `branchId` (active branch, kept across refresh), `family` (one per login), `tokenHash`, `expiresAt`, `revokedAt`, `replacedBy`, `ip`, `userAgent`
 - TTL index on `expiresAt`
 
 ### Transactions (branch-wide)

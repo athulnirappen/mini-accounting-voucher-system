@@ -46,7 +46,7 @@ Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcryptjs · React 18, V
 - Never write `if (role === 'Admin')`.
 - Never use a `sparse` unique index on a compound key; use `partialFilterExpression: { field: { $type: ... } }`.
 - Never add a model without adding it to `src/config/models.js` (collections and indexes are created up front).
-- Never keep the access token in localStorage.
+- Never keep the access token in localStorage. Never let the client call `/auth/refresh` twice at once (rotation treats the second call as theft): share one in-flight refresh.
 - Never commit `.env` or secrets.
 - Never add a dependency without saying why.
 

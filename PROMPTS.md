@@ -68,3 +68,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** every feature after this reads these models, and the live demo needs one login per role, so the data shape and the seed come before any route.
 
 **Review:** tests committed red first. All 42 passed on the first run, so I asked for a mutation check: switching an index back to `sparse` (as PLAN.md said) and removing the audit guard both made tests fail. That showed PLAN.md itself was wrong about `sparse` (AI-REVIEW.md #1).
+
+---
+
+## 6. Auth and permissions (block 3)
+
+> ok
+
+(Approving the AI's proposed next step: "block 3: authentication (login, refresh with rotation, logout, me and switch branch), plus the permission check on each route. Its tests check each role on 3 routes, including the accountant's different role in each branch.")
+
+**Why:** every protected route depends on `req.user` (company + branch from the token) and on permission keys loaded from the DB, so this has to be correct and tested before the first voucher route.
+
+**Review:** tests committed red first. Mutation check: removing the "reuse revokes the family" line and the branch-membership check each made a test fail. The AI proposed an opaque refresh token instead of the JWT in PLAN.md; I accepted it and PLAN.md was updated.

@@ -6,7 +6,7 @@ import { objectIdRef } from '../../utils/schemaTypes.js';
 // Who did what, when, where, with the record before and after. Insert-only.
 const auditLogSchema = new mongoose.Schema(
   {
-    companyId: objectIdRef('Company', { required: true }),
+    companyId: objectIdRef('Company'), // null only for a failed login with an unknown email
     branchId: objectIdRef('Branch'),
     userId: objectIdRef('User'), // null for a failed login with an unknown email
     userName: String,
