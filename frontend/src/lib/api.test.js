@@ -175,3 +175,16 @@ describe('the access token never touches browser storage', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('extra headers', () => {
+  it('passes headers such as Idempotency-Key', async () => {
+    let seen;
+    globalThis.fetch = vi.fn(async (_url, init) => {
+      seen = init.headers;
+      return json(201, { voucher: {} });
+    });
+    setAccessToken('t');
+    await api('/vouchers', { method: 'POST', body: {}, headers: { 'Idempotency-Key': 'k1' } });
+    expect(seen).toMatchObject({ 'Idempotency-Key': 'k1', Authorization: 'Bearer t' });
+  });
+});
