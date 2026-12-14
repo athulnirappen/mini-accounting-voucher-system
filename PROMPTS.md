@@ -152,3 +152,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** reports are what the business reads, and two required tests (2: the trial balance always balances; 8: opening + rows = closing) can only be proven against real ledger rows.
 
 **Review:** tests committed red first. Mutation checks, each made a test fail: counting the from-day in the opening balance, page 2 ignoring the rows of page 1 in its running balance, reports ignoring the branch, the Balance Sheet without profit to date, removing the `report.allBranches` check, and removing the CSV formula guard. The Excel export uses a small writer on Node's built-in zlib instead of a new dependency; a generated file was opened with Windows' own zip reader and every XML part parsed.
+
+---
+
+## 13. Frontend shell (block 11)
+
+> yes
+
+(Approving the AI's proposed next step: "block 11: the frontend shell: login, session restore on reload, top bar with branch switcher, the menu built from permissions, `<Can>`, and coming back to the same page after the session expires.")
+
+**Why:** every later screen sits inside this shell, and the two riskiest client rules (access token in memory only; never two refresh calls at once) belong in one tested HTTP client before any screen uses it.
+
+**Review:** tests committed red first. I tightened one of the AI's own tests before committing: the "late 401" case only asserted "at most 2 refreshes", which proved nothing; it now asserts zero refreshes and a retry with the new token. `react-router` 8 needs React 19, so the AI pinned 7.x to keep the stack's React 18. Smoke-tested through the Vite proxy against a seeded in-memory database (not Atlas): deep links, wrong password, login cookie flags, refresh rotation on reload, and branch switch surviving a reload.

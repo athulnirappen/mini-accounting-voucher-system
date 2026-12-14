@@ -6,6 +6,7 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   { ignores: ['dist/', 'node_modules/'] },
+  { files: ['**/*.test.js'], languageOptions: { globals: globals.node } },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -18,9 +19,10 @@ export default [
     plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      'no-unused-vars': ['error', { ignoreRestSiblings: true }],
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },
   },
-  { files: ['vite.config.js', 'eslint.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['*.config.js'], languageOptions: { globals: globals.node } },
   prettier,
 ];
