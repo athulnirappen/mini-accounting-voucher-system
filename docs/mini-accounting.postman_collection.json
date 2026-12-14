@@ -1,0 +1,2767 @@
+{
+  "info": {
+    "name": "Mini Accounting & Voucher System",
+    "description": "Every route of the API. Run \"Auth / Login\" first: it saves the access token, which the collection sends as a Bearer token.\nThen run \"Lookups\" once: it saves the ids of the seeded customer, supplier, items, cash account, branches and roles.\n\nbaseUrl: http://localhost:4000/api/v1 for local dev (after npm run seed), or https://mini-accounting-voucher-system.vercel.app/api/v1 for the live app (the first call may take 30-60 s while Render wakes up).\n\nMoney is always an integer number of fils: 12550 = 125.50. The server ignores any totals, number, status, version, companyId or branchId in a body.\nErrors always look like { \"error\": { \"code\", \"message\", \"fields\" } }.\n\nFolders run top to bottom with the Collection Runner; each request saves the ids the next ones need.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api/v1"
+    },
+    {
+      "key": "email",
+      "value": "admin@demo.test"
+    },
+    {
+      "key": "password",
+      "value": "Admin@1234"
+    },
+    {
+      "key": "voucherDate",
+      "value": "2026-06-15"
+    },
+    {
+      "key": "from",
+      "value": "2026-01-01"
+    },
+    {
+      "key": "to",
+      "value": "2026-12-31"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "dxbBranchId",
+      "value": ""
+    },
+    {
+      "key": "auhBranchId",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "supplierId",
+      "value": ""
+    },
+    {
+      "key": "itemAId",
+      "value": ""
+    },
+    {
+      "key": "itemBId",
+      "value": ""
+    },
+    {
+      "key": "taxId",
+      "value": ""
+    },
+    {
+      "key": "cashAccountId",
+      "value": ""
+    },
+    {
+      "key": "salesAccountId",
+      "value": ""
+    },
+    {
+      "key": "accountantRoleId",
+      "value": ""
+    },
+    {
+      "key": "clerkRoleId",
+      "value": ""
+    },
+    {
+      "key": "invoiceId",
+      "value": ""
+    },
+    {
+      "key": "invoiceIdVersion",
+      "value": ""
+    },
+    {
+      "key": "receiptId",
+      "value": ""
+    },
+    {
+      "key": "receiptIdVersion",
+      "value": ""
+    },
+    {
+      "key": "clerkPermissions",
+      "value": ""
+    },
+    {
+      "key": "suffix",
+      "value": ""
+    },
+    {
+      "key": "draftId",
+      "value": ""
+    },
+    {
+      "key": "draftIdVersion",
+      "value": ""
+    },
+    {
+      "key": "newUserId",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Login sets an httpOnly refresh cookie (path /api/v1/auth); Postman keeps it for Refresh and Logout.",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const s = pm.response.json(); pm.collectionVariables.set('accessToken', s.accessToken); for (const b of s.branches) pm.collectionVariables.set(b.code.toLowerCase() + 'BranchId', b.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me (session, branches, permissions)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh (rotates the refresh cookie)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            },
+            "description": "Uses the refresh cookie. Each call rotates it; replaying an old cookie revokes the whole login family (401).",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Switch branch to AUH (new token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/switch-branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "switch-branch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{auhBranchId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Switch back to DXB",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/switch-branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "switch-branch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchId\": \"{{dxbBranchId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lookups",
+      "description": "Saves the ids of seeded records for the later requests.",
+      "item": [
+        {
+          "name": "Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parties?type=customer&search=C001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parties"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "customer"
+                },
+                {
+                  "key": "search",
+                  "value": "C001"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('customerId', list[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Suppliers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parties?type=supplier&search=S001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parties"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "supplier"
+                },
+                {
+                  "key": "search",
+                  "value": "S001"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('supplierId', list[0]._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items?search=ITEM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "ITEM"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('itemAId', list.find((i) => i.code === 'ITEM-A')._id); pm.collectionVariables.set('itemBId', list.find((i) => i.code === 'ITEM-B')._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Taxes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/taxes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "taxes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('taxId', list.find((t) => t.rate === 5)._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cash / bank accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts?isCashBank=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ],
+              "query": [
+                {
+                  "key": "isCashBank",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('cashAccountId', list.find((a) => a.code === '1010')._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Income accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts?group=Income",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ],
+              "query": [
+                {
+                  "key": "group",
+                  "value": "Income"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('salesAccountId', list.find((a) => a.code === '4000')._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const j = pm.response.json(); const list = Array.isArray(j) ? j : (j.data || j.items || []); pm.collectionVariables.set('accountantRoleId', list.find((r) => r.name === 'Accountant')._id); pm.collectionVariables.set('clerkRoleId', list.find((r) => r.name === 'Clerk')._id); pm.collectionVariables.set('clerkPermissions', JSON.stringify(list.find((r) => r.name === 'Clerk').permissions));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vouchers",
+      "description": "Save flow: next-number and preview never touch the counter; saving assigns the number inside the transaction.",
+      "item": [
+        {
+          "name": "Next number (peek, never increments)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/next-number?type=SI&date={{voucherDate}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "next-number"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SI"
+                },
+                {
+                  "key": "date",
+                  "value": "{{voucherDate}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preview worked example (nothing saved)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const t = pm.response.json().totals; pm.test('1,492.22 / 74.61 / 1,566.83', () => { if (t.net !== 149222 || t.vat !== 7461 || t.total !== 156683) throw new Error(JSON.stringify(t)); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save Sales Invoice (worked example)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('idempotencyKey', 'postman-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const v = pm.response.json().voucher; pm.collectionVariables.set('invoiceId', v._id); pm.collectionVariables.set('invoiceIdVersion', String(v.version)); console.log(v.number || '(draft)', v.totals);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save again with the same Idempotency-Key (200, same voucher)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "pm.test('same voucher', () => { if (pm.response.json().voucher._id !== pm.collectionVariables.get('invoiceId')) throw new Error('a second voucher was created'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get voucher (with ledger rows)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{invoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{invoiceId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List vouchers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers?type=SI&status=Posted&from={{from}}&to={{to}}&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "SI"
+                },
+                {
+                  "key": "status",
+                  "value": "Posted"
+                },
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit invoice (If-Match: version)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{invoiceIdVersion}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{invoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{invoiceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 10500,\n      \"vatPct\": 5\n    }\n  ],\n  \"narration\": \"Edited from Postman: rate of Item B changed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const v = pm.response.json().voucher; pm.collectionVariables.set('invoiceId', v._id); pm.collectionVariables.set('invoiceIdVersion', String(v.version)); console.log(v.number || '(draft)', v.totals); pm.test('version 2, same number', () => { if (pm.response.json().voucher.version !== 2) throw new Error('version not bumped'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit with a stale version (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "1"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{invoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{invoiceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => { if (![409].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History (old -> new)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{invoiceId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{invoiceId}}",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receipt against the invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"RV\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"cashBankAccountId\": \"{{cashAccountId}}\",\n  \"againstInvoiceId\": \"{{invoiceId}}\",\n  \"amount\": 100000,\n  \"narration\": \"Part payment 1,000.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const v = pm.response.json().voucher; pm.collectionVariables.set('receiptId', v._id); pm.collectionVariables.set('receiptIdVersion', String(v.version)); console.log(v.number || '(draft)', v.totals);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel invoice while a receipt is linked (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{invoiceId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{invoiceId}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Customer returned everything\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => { if (![409].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel the receipt (reversal rows)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{receiptId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{receiptId}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Cheque bounced\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payment to supplier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PV\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{supplierId}}\",\n  \"cashBankAccountId\": \"{{cashAccountId}}\",\n  \"amount\": 25000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Purchase Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"PI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{supplierId}}\",\n  \"reference\": \"NW-INV-88\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 20,\n      \"rate\": 8000,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Credit Note (sales return)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"CN\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"narration\": \"Return of 1 x Item A\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 1,\n      \"rate\": 12550,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Debit Note (purchase return)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"DN\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{supplierId}}\",\n  \"narration\": \"Return of 2 x Item B\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 2,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Journal",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"JV\",\n  \"date\": \"{{voucherDate}}\",\n  \"narration\": \"Cash sale without an invoice\",\n  \"lines\": [\n    {\n      \"accountId\": \"{{cashAccountId}}\",\n      \"debit\": 5000\n    },\n    {\n      \"accountId\": \"{{salesAccountId}}\",\n      \"credit\": 5000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unbalanced journal (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"JV\",\n  \"date\": \"{{voucherDate}}\",\n  \"lines\": [\n    {\n      \"accountId\": \"{{cashAccountId}}\",\n      \"debit\": 5000\n    },\n    {\n      \"accountId\": \"{{salesAccountId}}\",\n      \"credit\": 4000\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => { if (![422].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save as draft (no number)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ],\n  \"saveAs\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const v = pm.response.json().voucher; pm.collectionVariables.set('draftId', v._id); pm.collectionVariables.set('draftIdVersion', String(v.version)); console.log(v.number || '(draft)', v.totals);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Post the draft (gets a number)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{draftId}}/post",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{draftId}}",
+                "post"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save another draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 12550,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    },\n    {\n      \"itemId\": \"{{itemBId}}\",\n      \"qty\": 3,\n      \"rate\": 9999,\n      \"vatPct\": 5\n    }\n  ],\n  \"saveAs\": \"draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const v = pm.response.json().voucher; pm.collectionVariables.set('draftId', v._id); pm.collectionVariables.set('draftIdVersion', String(v.version)); console.log(v.number || '(draft)', v.totals);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete a draft (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/{{draftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "{{draftId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => { if (![204].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "description": "Add branch=all for every branch (needs report.allBranches) and format=csv or format=xlsx to download.",
+      "item": [
+        {
+          "name": "Customer statement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/statement?partyId={{customerId}}&from={{from}}&to={{to}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "statement"
+              ],
+              "query": [
+                {
+                  "key": "partyId",
+                  "value": "{{customerId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Account statement (Cash), all branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/statement?accountId={{cashAccountId}}&from={{from}}&to={{to}}&branch=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "statement"
+              ],
+              "query": [
+                {
+                  "key": "accountId",
+                  "value": "{{cashAccountId}}"
+                },
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                },
+                {
+                  "key": "branch",
+                  "value": "all"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Day book",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/day-book?from={{from}}&to={{to}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "day-book"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trial balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/trial-balance?asOf={{to}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "trial-balance"
+              ],
+              "query": [
+                {
+                  "key": "asOf",
+                  "value": "{{to}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trial balance, all branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/trial-balance?asOf={{to}}&branch=all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "trial-balance"
+              ],
+              "query": [
+                {
+                  "key": "asOf",
+                  "value": "{{to}}"
+                },
+                {
+                  "key": "branch",
+                  "value": "all"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Profit & loss",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/profit-loss?from={{from}}&to={{to}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "profit-loss"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Balance sheet",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/balance-sheet?asOf={{to}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "balance-sheet"
+              ],
+              "query": [
+                {
+                  "key": "asOf",
+                  "value": "{{to}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Trial balance as CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/trial-balance?asOf={{to}}&format=csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "trial-balance"
+              ],
+              "query": [
+                {
+                  "key": "asOf",
+                  "value": "{{to}}"
+                },
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Day book as XLSX",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/reports/day-book?from={{from}}&to={{to}}&format=xlsx",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reports",
+                "day-book"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{from}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{to}}"
+                },
+                {
+                  "key": "format",
+                  "value": "xlsx"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Masters",
+      "description": "Shared by every branch of the company. Needs master.view to read, master.manage to change.",
+      "item": [
+        {
+          "name": "Company",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "company"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set lock date",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/company/lock-date",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "company",
+                "lock-date"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lockDate\": \"2026-01-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clear lock date",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/company/lock-date",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "company",
+                "lock-date"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lockDate\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create branch (also creates its counters)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/branches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branches"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"S{{suffix}}\",\n  \"name\": \"Sharjah {{suffix}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('suffix', String(Date.now()).slice(-4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Financial years",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/financial-years",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "financial-years"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts?page=1&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"6{{suffix}}\",\n  \"name\": \"Rent {{suffix}}\",\n  \"group\": \"Expense\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('suffix', String(Date.now()).slice(-4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parties"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"customer\",\n  \"code\": \"C{{suffix}}\",\n  \"name\": \"Desert Rose {{suffix}}\",\n  \"creditLimit\": 1000000,\n  \"email\": \"accounts@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('suffix', String(Date.now()).slice(-4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update a party",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parties/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parties",
+                "{{customerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"+971 4 000 0000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"IT-{{suffix}}\",\n  \"name\": \"Widget {{suffix}}\",\n  \"price\": 2500,\n  \"taxId\": \"{{taxId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('suffix', String(Date.now()).slice(-4));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate item code (409, fields.code)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ITEM-A\",\n  \"name\": \"Copy of Item A\",\n  \"price\": 100,\n  \"taxId\": \"{{taxId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => { if (![409].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Taxes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/taxes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "taxes"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Users, roles and the permission grid. Needs user.manage.",
+      "item": [
+        {
+          "name": "Permission catalog",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "permissions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create user: Accountant in DXB, Clerk in AUH",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User\",\n  \"email\": \"postman{{suffix}}@demo.test\",\n  \"password\": \"Postman@1234\",\n  \"branchRoles\": [\n    {\n      \"branchId\": \"{{dxbBranchId}}\",\n      \"roleId\": \"{{accountantRoleId}}\"\n    },\n    {\n      \"branchId\": \"{{auhBranchId}}\",\n      \"roleId\": \"{{clerkRoleId}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('suffix', String(Date.now()).slice(-6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => { if (![201].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });",
+                  "const u = pm.response.json(); pm.collectionVariables.set('newUserId', u._id || u.id || (u.user && (u.user._id || u.user.id)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change their branch roles",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUserId}}/branch-roles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUserId}}",
+                "branch-roles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branchRoles\": [\n    {\n      \"branchId\": \"{{dxbBranchId}}\",\n      \"roleId\": \"{{clerkRoleId}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate the user (ends their sessions)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{newUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{newUserId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set a role's permissions (whole list)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/roles/{{clerkRoleId}}/permissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "roles",
+                "{{clerkRoleId}}",
+                "permissions"
+              ]
+            },
+            "description": "Replaces the whole list. This request sends back the Clerk role's current list, so the demo data is unchanged; edit the array to try it. Removing user.manage from your own role is refused (409 SELF_LOCKOUT).",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"permissions\": {{clerkPermissions}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => { if (![200].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Errors and access",
+      "description": "What the API returns when something is wrong.",
+      "item": [
+        {
+          "name": "No token (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 401', () => { if (![401].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bad body (400, fields)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"15/06/2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => { if (![400].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Float amount rejected (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "preview"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"SI\",\n  \"date\": \"{{voucherDate}}\",\n  \"partyId\": \"{{customerId}}\",\n  \"reference\": \"POSTMAN\",\n  \"lines\": [\n    {\n      \"itemId\": \"{{itemAId}}\",\n      \"qty\": 10,\n      \"rate\": 125.5,\n      \"discountPct\": 5,\n      \"vatPct\": 5\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => { if (![400].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown id (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vouchers/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vouchers",
+                "000000000000000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => { if (![404].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout (revokes the refresh token)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => { if (![204].includes(pm.response.code)) throw new Error('got ' + pm.response.code + ' ' + pm.response.text()); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

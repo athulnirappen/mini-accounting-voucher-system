@@ -212,3 +212,43 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** this is the last required screen; after it every L1/L2 feature is usable on the live site, and what remains is documentation and the video.
 
 **Review:** tests committed red first (report filters in the URL, which parameters each report takes, download file names that can never be a path, Dr / Cr balance wording). The screens' own query builder was run against a seeded in-memory API with vouchers in two branches: statement opening 1,566.83 Dr → closing 2,133.66 Dr, all-branches statement closing 3,700.49 Dr, TB / P&L split per branch plus combined, Balance Sheet balanced, and exports holding every row even when page 2 was on screen.
+
+---
+
+## 18. End-to-end check on the live site
+
+> before that go through live site
+
+**Why:** the tests run against an in-memory database. Only the deployed app shows that Vercel's rewrite, Render, Atlas transactions, cookies and the proxy IP all work together.
+
+**Review:** the check was scripted through the Vercel URL, as a browser would call it, and 52 of 52 checks passed. They covered:
+- deep links, and the logins and menus for each role
+- the refresh cookie's flags, and refresh rotation
+- the worked example in the UI maths matching the server preview, with the next number shown only as a peek
+- a double save giving one voucher
+- RV / JV saves, an unbalanced JV rejected, and a draft posted and then deleted
+- an edit with History, and a stale `If-Match` returning 409
+- a cancel adding reversal rows
+- list search, and role and branch isolation
+- every report, with CSV and XLSX export
+- an audit row holding a public IP
+
+The vouchers it created are tagged `LIVE-CHECK`. `npm run seed:reset` removes them before the video.
+
+---
+
+## 19. README, Postman collection, AI review (block 17)
+
+> is there any pending work available
+
+> yes
+
+(Approving the AI's proposal: "items 1–4 now: README.md, a Postman collection, at least 5 AI-REVIEW.md entries, and the final PROMPTS.md".)
+
+**Why:** the brief asks the README to show the save flow and its failure path, work out CN/DN, explain the indexes, warn about cold starts and list what is missing. It also asks for a Postman collection or Swagger.
+
+**Review:**
+- **README facts.** Every claim was checked against the code before it was written down: the index list, the per-step rounding, the 200 on an idempotent replay, credit limits not being enforced, and the CSV formula guard.
+- **CN/DN.** The worked figures were computed by hand: a half-up VAT of 6.275 → 6.28, and 9.999 → 10.00.
+- **Postman.** The collection is generated and was then run in order against a freshly seeded API: 67 of 67 requests passed and every saved id was filled in. The role-permissions request sends back the Clerk role's current list, so running the collection doesn't change the demo data.
+- **AI-REVIEW #6.** The AI's first draft said a mutation test had exposed a double refresh in the client. The transcript showed otherwise: the loose test was caught in review before the client existed. The entry was rewritten to say what actually happened.

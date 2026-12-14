@@ -45,3 +45,55 @@ Each entry: what the AI wrote, why it was wrong, how it was fixed, and the test 
 **Fix:** `TRUST_PROXY_HOPS` env var (1 locally, 4 on Render via render.yaml), passed to `createApp()`. Caveat (also in the README): a client that calls the Render URL directly instead of going through Vercel could spoof its IP.
 
 **Protected by:** `backend/tests/auth.test.js`, "records the browser IP, not a proxy IP, when trusting the production hop count".
+
+
+---
+
+## 4. A test that passed for the wrong reason: `toEqual` ignores `undefined` keys
+
+**What it wrote:** in block 14, `patchBody(original, values)` builds a PATCH body from the fields that changed. React Hook Form leaves **disabled** inputs out of the form values, for example the group of a system account like Sales. So `values.group` was `undefined`, and `patchBody` counted that as a change: an untouched form looked edited. The AI wrote a test for this case, `expect(patchBody(...)).toEqual({})`.
+
+**Why it was wrong:** that test could never fail. Vitest's `toEqual` treats `{ group: undefined }` as equal to `{}`, so it passed even though the bug was still there.
+
+**How it was caught:** the test was meant to fail first and it passed straight away, before any fix. A red-first test that starts green is a warning sign, and that is how the `toEqual` rule came to light.
+
+**Fix:**
+- The test now checks `Object.keys(patchBody(...))`, which does list a key whose value is `undefined`.
+- With that check the test went red. `patchBody` was then fixed to skip `undefined` values, and it went green.
+
+**Protected by:** `frontend/src/lib/masterForms.test.js`, "a disabled input (left out of the form values) is not a change".
+
+---
+
+## 5. The duplicate-key error reported `companyId` as a field the user got wrong
+
+**What it wrote:** the error handler turns MongoDB's E11000 into `409 { error: { code: 'DUPLICATE', fields } }`, with one entry in `fields` for **every** key in the index.
+
+**Why it was wrong:** unique indexes are scoped, for example `{companyId, code}`. So a duplicate item code returned `fields: { companyId: …, code: … }`.
+- The form has no `companyId` input, so that message had nowhere to show.
+- It also exposed an internal scope field, and invited the client to "fix" a value that the rules say may only come from the token.
+
+**How it was caught:** in the block 14 smoke test, every body the master screens build was sent to a seeded API, including a duplicate code. I read the raw 409 response.
+
+**Fix:** a test was added first, asserting that `fields` has no `companyId`; it failed. The handler now leaves out `companyId` and `branchId`, which scope the unique keys and are not user input.
+
+**Protected by:** `backend/tests/masters.test.js`, "lists the 13 seeded accounts and creates new ones; duplicate code is 409" (`expect(dup.body.error.fields).not.toHaveProperty('companyId')`).
+
+---
+
+## 6. A refresh test whose assertion could not fail
+
+**What it wrote:** in block 11, the tests were written before the API client. One test covers a request that left **before** a refresh finished and then comes back with a late 401. Its assertion was `expect(refreshCalls()).toBeLessThanOrEqual(2)`.
+
+**Why it was wrong:** `<= 2` passes whether the client refreshes once or twice, and twice is exactly the bug this test exists to catch.
+- Refresh tokens rotate, so a second refresh sends an old cookie.
+- The server treats an old cookie as theft and revokes the whole login.
+- So a client with that bug would pass the test and then log users out at random in production.
+
+**How it was caught:** the failing tests were reviewed before they were committed, asking of each assertion "what wrong code would still pass this?". For this one, the answer was the very bug it was meant to stop.
+
+**Fix:**
+- The test now asserts **0** extra refreshes, and that the retry carries the new token (`Bearer new`).
+- The client was then written to meet it: each request remembers the token it was sent with. On a 401, if the token has changed since, the client just retries with the new token.
+
+**Protected by:** `frontend/src/lib/api.test.js`, "a 401 for a request that left before another refresh finished retries without refreshing again".
