@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    env: { NODE_ENV: 'test', JWT_ACCESS_SECRET: 'test-only-access-secret' },
     // One in-memory replica set for the whole run (real transactions, no mocks)
     globalSetup: ['./tests/helpers/globalSetup.js'],
     // Per test file: connect mongoose, wipe data after each test
