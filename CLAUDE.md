@@ -30,8 +30,8 @@ Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcrypt · React 18, Vit
   - **Edit** replaces the rows in one transaction: version + 1, same number, type and FY unchanged.
   - **Cancel** needs a reason and adds reversal rows. It returns 409 while a receipt is linked.
   - Both the old and the new date must be after the lock date.
-- **Transactions:** voucher, ledger, counter and audit writes always happen together in one transaction. `AuditLog` is insert-only.
-- **Errors:** every route validates its input with Zod via `validate()`. There is one error shape: `{ error: { code, message, fields } }` via `AppError`. Status codes: 400 bad input, 401 not logged in, 403 missing permission, 404 not found, 409 conflict, 422 business rule.
+- **Transactions:** voucher, ledger, counter and audit writes always happen together in one transaction, via `withTransaction(session => …)`. Pass `{ session }` to every read and write inside it. Use `insertMany` for several docs, because `create([...])` with a session fails. The function may be retried, so it must have no side effects outside the DB. `AuditLog` is insert-only.
+- **Errors:** every route validates its input with Zod via `validate()`. Controllers read only `req.body`, `req.valid.query`, `req.valid.params` and `req.user`. There is one error shape: `{ error: { code, message, fields } }` via `AppError`. Status codes: 400 bad input, 401 not logged in, 403 missing permission, 404 not found, 409 conflict, 422 business rule.
 - **Tests:**
   - **Write the failing test first** for numbering, posting and edit/cancel.
   - Use real transactions and never mock Mongoose.

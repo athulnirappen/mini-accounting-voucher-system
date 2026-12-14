@@ -1,14 +1,22 @@
 import express from 'express';
 import { dbStatus } from './config/db.js';
+import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 // Builds the Express app without starting it, so tests can import it with Supertest.
 export function createApp() {
   const app = express();
-  app.use(express.json());
 
-  app.get('/api/health', (req, res) => {
+  // Render and Vercel sit in front of the app; trust one proxy hop so req.ip is the client's IP
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '1mb' }));
+
+  app.get('/api/health', (_req, res) => {
     res.json({ ok: true, db: dbStatus() });
   });
 
+  // Feature routers mount here under /api/v1 (from block 3 on)
+
+  app.use('/api', notFound);
+  app.use(errorHandler);
   return app;
 }

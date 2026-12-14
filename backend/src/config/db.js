@@ -16,5 +16,7 @@ export async function connectDb(uri) {
 
 // mongoose.connection.readyState: 0 disconnected, 1 connected, 2 connecting, 3 disconnecting
 export function dbStatus() {
-  return ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoose.connection.readyState];
+  return ['disconnected', 'connected', 'connecting', 'disconnecting'][
+    mongoose.connection.readyState
+  ];
 }

@@ -24,7 +24,7 @@ describe('withTransaction()', () => {
   it('rolls back every write when the work function throws', async () => {
     await expect(
       withTransaction(async (session) => {
-        await Probe.create([{ name: 'a' }, { name: 'b' }], { session });
+        await Probe.insertMany([{ name: 'a' }, { name: 'b' }], { session });
         await Seq.create([{ _id: 'x', seq: 1 }], { session });
         throw new Error('boom');
       }),

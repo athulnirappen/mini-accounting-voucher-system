@@ -29,3 +29,30 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** to give the AI a short, strict rules file that keeps the money, branch and numbering rules fixed for the whole project, so I don't have to repeat them in every prompt.
 
 **Review:** I checked the first version: it was too long (about 85 lines), and the never-do list did not name `branchId` / `number` / `req.body` directly. I cut it to about one page and made those rules explicit.
+
+---
+
+## 3. Review the rules file, then deploy hello-world first (block 0)
+
+> Check what it writes before you accept it: Does the "never do" list include "never read branchId or number from req.body" and "never use + on money floats"? Is it short? Aim for one page. A long rules file gets ignored.
+> Commit it, and add both prompts (PLAN and CLAUDE.md) to PROMPTS.md, each with one line on why you asked it.
+> Then do block 0: the hello-world deploy. Get these working before the real code:
+> - backend/: an Express app with a GET /api/health route that returns { ok: true }, deployed to Render.
+> - frontend/: a Vite React app showing the result of /api/health, deployed to Vercel, with a vercel.json rewrite of /api/* → your Render URL.
+> - Both connected to your Atlas connection string via environment variables (never committed).
+
+**Why:** to prove the whole path (Vercel → Render → Atlas) works on day one, so deployment problems show up before the real code exists, not at the deadline.
+
+**Review:** the AI's first choice was Mongoose 8 and Vite 5; `npm audit` showed critical/moderate advisories, so both were upgraded (Mongoose 9, Vite 8) before any code depended on them.
+
+---
+
+## 4. Backend core and test harness (block 1)
+
+> yes do it
+
+(Approving the AI's proposed next step: "block 1: the backend core, meaning the error format, Zod `validate()`, `AppError`, the transaction helper, and Vitest with a real in-memory replica set, plus ESLint and Prettier". CLAUDE.md already requires tests first.)
+
+**Why:** every later feature depends on one error shape, one validation path and a transaction helper that really rolls back, so these are built and tested once before any business logic.
+
+**Review:** tests were committed red first, then the code. Zod 3 had a high-severity advisory, so Zod 4 was used. One test failed because Mongoose refuses `create([...])` with a session; the fix (`insertMany`) became a rule in CLAUDE.md.
