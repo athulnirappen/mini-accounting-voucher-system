@@ -188,3 +188,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** these screens show the edit/cancel/delete rules working (same number on edit, reversal rows on cancel, drafts only deleted), which the video has to demonstrate.
 
 **Review:** tests committed red first (URL filters, which actions each status allows, history wording). The risky part was the edit round trip: a saved voucher loaded into the form and saved unchanged produced no false diffs (only the version), and changing one rate showed exactly the affected fields old → new. Stale `If-Match` gives 409 with a "reload" message; cancel adds 3 reversal rows next to the 3 originals. One change after the smoke test: saving an edit with nothing changed no longer creates a new version and audit row.
+
+---
+
+## 16. Master data and admin screens (block 14)
+
+> yes
+
+(Approving the AI's proposed next step: "block 14: master screens (accounts, parties, items, taxes, company settings with lock date, branches and financial years) and admin screens (users with a role per branch, and the roles permission tick grid).")
+
+**Why:** the brief requires the Admin to edit permissions from a tick grid, and the masters must be editable without touching the database.
+
+**Review:** tests committed red first (patch bodies, form conversions, tick grid, branch-role rows). Two bugs found and fixed test-first: (1) react-hook-form leaves disabled inputs out of the values, so a system account's locked fields looked "changed"; the first test for it passed falsely because Vitest's `toEqual` ignores `undefined` keys, so it now checks `Object.keys`. (2) A duplicate-code error also reported `companyId` as a field (it is part of the unique key, not user input); the error handler now leaves the scope fields out. Every body the screens build was sent to a seeded in-memory API: create/patch, server guards (system account, FY overlap, self-lockout), a new user logging in with one role per branch, and deactivation ending her session at once.

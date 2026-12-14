@@ -61,6 +61,8 @@ describe('accounts (chart of accounts)', () => {
     expect(dup.status).toBe(409);
     expect(dup.body.error.code).toBe('DUPLICATE');
     expect(dup.body.error.fields).toHaveProperty('code');
+    // companyId is part of the unique key, but not something the user typed
+    expect(dup.body.error.fields).not.toHaveProperty('companyId');
   });
 
   it('system accounts can be renamed, but not regrouped or deactivated', async () => {

@@ -29,6 +29,13 @@ describe('patchBody: an update sends only what changed', () => {
   it('nothing changed -> empty object', () => {
     expect(patchBody({ a: 'x', b: 1 }, { a: 'x ', b: 1 })).toEqual({});
   });
+  it('a disabled input (left out of the form values) is not a change', () => {
+    // react-hook-form leaves disabled fields out: a system account's group, for example
+    // Object.keys: toEqual would ignore a key whose value is undefined
+    expect(
+      Object.keys(patchBody({ name: 'Cash', group: 'Asset' }, { name: 'Cash', group: undefined })),
+    ).toEqual([]);
+  });
   it('can be limited to the fields the server accepts', () => {
     expect(
       patchBody({ type: 'customer', name: 'A' }, { type: 'supplier', name: 'B' }, ['name']),

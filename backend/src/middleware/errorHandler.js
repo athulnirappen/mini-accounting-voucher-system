@@ -39,8 +39,11 @@ function toAppError(err) {
   }
   // Unique index violation
   if (err.code === 11000) {
+    // companyId / branchId scope the unique keys; they are not fields the user typed
     const fields = Object.fromEntries(
-      Object.keys(err.keyValue ?? {}).map((key) => [key, 'Already exists']),
+      Object.keys(err.keyValue ?? {})
+        .filter((key) => key !== 'companyId' && key !== 'branchId')
+        .map((key) => [key, 'Already exists']),
     );
     return AppError.conflict('A record with these values already exists', fields, 'DUPLICATE');
   }
