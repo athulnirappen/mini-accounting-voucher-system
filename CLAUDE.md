@@ -3,7 +3,7 @@
 Design: [PLAN.md](PLAN.md). If a request breaks a rule here, **stop and ask**. If this file and PLAN.md disagree, PLAN.md wins; point out the mismatch.
 
 ## Stack
-Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcrypt · React 18, Vite 8, TanStack Query 5, React Hook Form, Tailwind 3 · MongoDB **replica set** (Atlas M0) · Vitest + Supertest + `MongoMemoryReplSet` · JS ESM, ESLint + Prettier · Render (API), Vercel (UI, rewrites `/api/*` to Render).
+Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcryptjs · React 18, Vite 8, TanStack Query 5, React Hook Form, Tailwind 3 · MongoDB **replica set** (Atlas M0) · Vitest + Supertest + `MongoMemoryReplSet` · JS ESM, ESLint + Prettier · Render (API), Vercel (UI, rewrites `/api/*` to Render).
 
 ## Structure
 `backend/src/{config,middleware,utils,seed,modules/<name>,services/{posting,numbering,ledger}}`, `backend/tests/`, `frontend/src/{app,layout,features,components,lib}`
@@ -44,6 +44,8 @@ Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcrypt · React 18, Vit
 - Never update or delete audit rows.
 - Never put logic in routes, controllers or React components.
 - Never write `if (role === 'Admin')`.
+- Never use a `sparse` unique index on a compound key; use `partialFilterExpression: { field: { $type: ... } }`.
+- Never add a model without adding it to `src/config/models.js` (collections and indexes are created up front).
 - Never keep the access token in localStorage.
 - Never commit `.env` or secrets.
 - Never add a dependency without saying why.

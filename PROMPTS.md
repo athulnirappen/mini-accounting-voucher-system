@@ -56,3 +56,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** every later feature depends on one error shape, one validation path and a transaction helper that really rolls back, so these are built and tested once before any business logic.
 
 **Review:** tests were committed red first, then the code. Zod 3 had a high-severity advisory, so Zod 4 was used. One test failed because Mongoose refuses `create([...])` with a session; the fix (`insertMany`) became a rule in CLAUDE.md.
+
+---
+
+## 5. Models and seed (block 2)
+
+> ok
+
+(Approving the AI's proposed next step: "block 2: the models and the seed script, covering the company, DXB and AUH branches, FY 2026, chart of accounts, taxes, items, parties, roles with permissions, the 4 role users, and the numbering counters created in advance".)
+
+**Why:** every feature after this reads these models, and the live demo needs one login per role, so the data shape and the seed come before any route.
+
+**Review:** tests committed red first. All 42 passed on the first run, so I asked for a mutation check: switching an index back to `sparse` (as PLAN.md said) and removing the audit guard both made tests fail. That showed PLAN.md itself was wrong about `sparse` (AI-REVIEW.md #1).

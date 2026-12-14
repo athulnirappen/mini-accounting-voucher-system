@@ -105,7 +105,7 @@ All amounts are integer minor units. Every collection carries `companyId`. Branc
 - Index: `{companyId, startDate}` unique. The FY for a voucher is resolved from its date.
 
 **Account**: `companyId`, `code`, `name`, `group` (enum Asset|Liability|Equity|Income|Expense), `systemKey` (e.g. `CASH`, `BANK`, `CUSTOMERS`, `SUPPLIERS`, `SALES`, `SALES_RETURNS`, `PURCHASES`, `PURCHASE_RETURNS`, `VAT_INPUT`, `VAT_OUTPUT`, `DISCOUNT_ALLOWED`, `ROUND_OFF`, `CAPITAL`), `isSystem`, `isActive`
-- Indexes: `{companyId, code}` unique, `{companyId, systemKey}` unique (sparse). Posting finds accounts by `systemKey`, never by name.
+- Indexes: `{companyId, code}` unique, `{companyId, systemKey}` unique, **partial** (`systemKey` is a string). Not sparse: a sparse compound index still indexes every doc with `companyId`, so accounts without a key would collide. Posting finds accounts by `systemKey`, never by name.
 
 **Party**: `companyId`, `type` (customer|supplier), `name`, `code`, `creditLimit`, `phone`, `email`, `trn`, (L3) `currency`, `isActive`
 - Indexes: `{companyId, code}` unique, `{companyId, type, name}`
@@ -148,7 +148,7 @@ All amounts are integer minor units. Every collection carries `companyId`. Branc
   - `{companyId, branchId, date: -1, _id: -1}` for the console list and pagination
   - `{companyId, branchId, type, status, date}` for filters
   - `{companyId, branchId, partyId, date}` for party lookups
-  - `{companyId, idempotencyKey}` unique, sparse
+  - `{companyId, idempotencyKey}` unique, **partial** (`idempotencyKey` is a string), for the same reason as `systemKey`
   - `{companyId, againstInvoiceId, status}` for the "linked receipt" check on cancel
   - text or prefix index on `number` / `reference` for search
 
