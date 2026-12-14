@@ -1,0 +1,15 @@
+# Render Blueprint: New > Blueprint > pick this repo. Secrets are entered in the dashboard, never here.
+services:
+  - type: web
+    name: mini-accounting-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
