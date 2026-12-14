@@ -30,3 +30,19 @@ export const percent = z
 export const isoDate = z.iso.date('Use YYYY-MM-DD');
 export const dateFromIso = (iso) => new Date(`${iso}T00:00:00.000Z`);
 export const isoFromDate = (date) => date.toISOString().slice(0, 10);
+
+// ?page=&limit=&search= for master lists
+export const pageQuery = {
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  search: z.string().trim().max(100).optional(),
+};
+
+// ?flag=true|false
+export const queryBoolean = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+export const name = z.string().trim().min(1, 'Required').max(150);
+export const code = z.string().trim().min(1, 'Required').max(30);
+
+// End of a calendar day, for the last day of a financial year
+export const endOfDayFromIso = (iso) => new Date(`${iso}T23:59:59.999Z`);

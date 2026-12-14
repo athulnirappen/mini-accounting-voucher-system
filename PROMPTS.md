@@ -128,3 +128,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** the console and the History tab are the main read screens, and branch isolation (test 5) and the role matrix on real routes (test 6) can only be proven once the read routes exist.
 
 **Review:** tests committed red first. Mutation check: removing `branchId` from the list and history queries made both isolation tests fail.
+
+---
+
+## 11. Master data and admin APIs (block 8)
+
+> do it
+
+(Approving the AI's proposed next step: "block 8: the master-data APIs (company and lock date, branches, financial years, accounts, parties, items, taxes) and the admin APIs (users, branch roles, role permissions grid). New branches and financial years create their counters in advance.")
+
+**Why:** the voucher form, the reports and the admin screens all need these lists, and the Admin must be able to change permissions from the UI rather than through code (no `role === 'Admin'`).
+
+**Review:** tests committed red first. Mutation checks: removing the "cannot remove user.manage from your own role" guard, the "cannot deactivate yourself" guard, and the branch/role ownership check on new users each made a test fail.
