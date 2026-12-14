@@ -4,10 +4,11 @@ import { useNextNumber, useParties } from './voucherQueries.js';
 
 const fieldError = (errors, name) => errors[name]?.message;
 
-export function VoucherHeader({ type, onTypeChange, register, errors, date }) {
+// editing: the saved voucher. Its type is fixed (part of the number) and it keeps its number.
+export function VoucherHeader({ type, onTypeChange, register, errors, date, editing = null }) {
   const partyType = partyTypeFor(type);
   const parties = useParties(partyType);
-  const next = useNextNumber(type, date);
+  const next = useNextNumber(editing ? null : type, date); // no peek when editing
 
   return (
     <div className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -16,6 +17,7 @@ export function VoucherHeader({ type, onTypeChange, register, errors, date }) {
           id="type"
           className="input"
           value={type}
+          disabled={Boolean(editing)}
           onChange={(e) => onTypeChange(e.target.value)}
         >
           {VOUCHER_TYPES.map((t) => (
@@ -31,7 +33,16 @@ export function VoucherHeader({ type, onTypeChange, register, errors, date }) {
         htmlFor="date"
         error={fieldError(errors, 'date') ?? (next.isError ? next.error.message : undefined)}
         hint={
-          next.data?.number ? (
+          editing ? (
+            editing.number ? (
+              <>
+                Keeps number <span className="font-mono text-slate-700">{editing.number}</span>{' '}
+                (same financial year only)
+              </>
+            ) : (
+              'A draft gets its number when it is posted'
+            )
+          ) : next.data?.number ? (
             <>
               Next number <span className="font-mono text-slate-700">{next.data.number}</span>{' '}
               (given on posting)

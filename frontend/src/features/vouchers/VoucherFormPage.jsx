@@ -12,6 +12,7 @@ import {
   createKeyKeeper,
   emptyForm,
   emptyLine,
+  formFromVoucher,
   previewReady,
   todayIso,
   toRequestBody,
@@ -26,7 +27,7 @@ import { JournalLines } from './JournalLines.jsx';
 import { PostingPreview } from './PostingPreview.jsx';
 import { TotalsPanel } from './TotalsPanel.jsx';
 import { VoucherHeader } from './VoucherHeader.jsx';
-import { usePostingPreview, useSaveVoucher } from './voucherQueries.js';
+import { useEditVoucher, usePostingPreview, useSaveVoucher } from './voucherQueries.js';
 
 const TYPES = VOUCHER_TYPES.map((t) => t.code);
 
@@ -38,12 +39,14 @@ export function VoucherFormPage() {
   return <VoucherForm key={type} type={type} onTypeChange={(t) => setParams({ type: t })} />;
 }
 
-function VoucherForm({ type, onTypeChange }) {
+// editing: the saved voucher (GET /vouchers/:id) when editing; absent for a new one
+export function VoucherForm({ type, onTypeChange, editing = null }) {
   const kind = voucherKind(type);
   const canPost = useCan('voucher.post');
   const navigate = useNavigate();
   const formRef = useRef(null);
   const saving = useRef(false);
+  const leaving = useRef(false); // set just before navigating away after a save
   const [keys] = useState(() => createKeyKeeper());
   const [banner, setBanner] = useState(null);
   const [saved, setSaved] = useState(null);
@@ -56,7 +59,9 @@ function VoucherForm({ type, onTypeChange }) {
     setError,
     reset,
     formState: { errors, isDirty, isSubmitting },
-  } = useForm({ defaultValues: emptyForm(type, todayIso()) });
+  } = useForm({
+    defaultValues: editing ? formFromVoucher(editing) : emptyForm(type, todayIso()),
+  });
   const { fields, append, remove } = useFieldArray({ control, name: 'lines' });
 
   const values = useWatch({ control });
@@ -69,6 +74,7 @@ function VoucherForm({ type, onTypeChange }) {
     ({ currentLocation, nextLocation }) =>
       isDirty &&
       !saving.current &&
+      !leaving.current &&
       (currentLocation.pathname !== nextLocation.pathname ||
         currentLocation.search !== nextLocation.search),
   );
@@ -84,9 +90,16 @@ function VoucherForm({ type, onTypeChange }) {
   }, [isDirty]);
 
   const save = useSaveVoucher();
+  const edit = useEditVoucher();
+  const closeTo = editing ? `/vouchers/${editing._id}` : '/vouchers';
 
   const submit = (saveAs) => {
     if (saving.current) return; // a second Ctrl+S / click while saving does nothing
+    // Nothing changed: no new version or audit entry, just go back to the voucher
+    if (editing && !isDirty) {
+      navigate(closeTo);
+      return;
+    }
     handleSubmit(
       async (formValues) => {
         saving.current = true;
@@ -94,6 +107,13 @@ function VoucherForm({ type, onTypeChange }) {
         setSaved(null);
         const body = toRequestBody(formValues, saveAs);
         try {
+          if (editing) {
+            // Same number, version + 1; If-Match refuses it if someone changed it meanwhile
+            await edit.mutateAsync({ id: editing._id, version: editing.version, body });
+            leaving.current = true;
+            navigate(closeTo, { replace: true, state: { flash: 'Changes saved.' } });
+            return;
+          }
           const { voucher } = await save.mutateAsync({ body, idempotencyKey: keys.keyFor(body) });
           keys.reset();
           setSaved(voucher);
@@ -108,6 +128,15 @@ function VoucherForm({ type, onTypeChange }) {
     )();
   };
 
+  // Editing keeps the status (a draft stays a draft); a new voucher posts if allowed
+  const saveMode = editing
+    ? editing.status === 'Draft'
+      ? 'draft'
+      : 'posted'
+    : canPost
+      ? 'posted'
+      : 'draft';
+
   const addLine = () => {
     if (kind !== 'cash') append(emptyLine(kind)); // focuses the new line's first field
   };
@@ -115,19 +144,23 @@ function VoucherForm({ type, onTypeChange }) {
   useEntryKeys(
     formRef,
     {
-      onSave: () => submit(canPost ? 'posted' : 'draft'),
+      onSave: () => submit(saveMode),
       onInsert: addLine,
-      onEscape: () => navigate('/vouchers'),
+      onEscape: () => navigate(closeTo),
     },
     blocker.state !== 'blocked',
   );
 
-  const busy = isSubmitting || save.isPending;
+  const busy = isSubmitting || save.isPending || edit.isPending;
 
   return (
     <>
       <PageHeader
-        title={`New ${typeLabel(type)}`}
+        title={
+          editing
+            ? `Edit ${typeLabel(type)} ${editing.number ?? '(draft)'}`
+            : `New ${typeLabel(type)}`
+        }
         subtitle="Enter = next field · Insert = new line · Ctrl+S = save · Esc = close"
       />
 
@@ -136,7 +169,7 @@ function VoucherForm({ type, onTypeChange }) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          submit(canPost ? 'posted' : 'draft');
+          submit(saveMode);
         }}
         className="space-y-4 pb-24"
       >
@@ -164,6 +197,7 @@ function VoucherForm({ type, onTypeChange }) {
           register={register}
           errors={errors}
           date={values.date}
+          editing={editing}
         />
 
         {kind === 'item' && (
@@ -208,16 +242,30 @@ function VoucherForm({ type, onTypeChange }) {
 
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-60">
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="ghost" onClick={() => navigate('/vouchers')} data-skip-enter>
+            <Button variant="ghost" onClick={() => navigate(closeTo)} data-skip-enter>
               Close
             </Button>
-            <Button variant="secondary" busy={busy} onClick={() => submit('draft')} data-skip-enter>
-              Save draft
-            </Button>
-            {canPost && (
+            {editing ? (
               <Button type="submit" busy={busy} data-skip-enter>
-                Save &amp; post <kbd className="rounded bg-white/20 px-1 text-[10px]">Ctrl+S</kbd>
+                Save changes <kbd className="rounded bg-white/20 px-1 text-[10px]">Ctrl+S</kbd>
               </Button>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  busy={busy}
+                  onClick={() => submit('draft')}
+                  data-skip-enter
+                >
+                  Save draft
+                </Button>
+                {canPost && (
+                  <Button type="submit" busy={busy} data-skip-enter>
+                    Save &amp; post{' '}
+                    <kbd className="rounded bg-white/20 px-1 text-[10px]">Ctrl+S</kbd>
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </div>

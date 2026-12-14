@@ -1,7 +1,10 @@
 import { createBrowserRouter } from 'react-router';
 import { LoginPage } from '../features/auth/LoginPage.jsx';
 import { HomePage } from '../features/home/HomePage.jsx';
+import { VoucherEditPage } from '../features/vouchers/VoucherEditPage.jsx';
 import { VoucherFormPage } from '../features/vouchers/VoucherFormPage.jsx';
+import { VoucherListPage } from '../features/vouchers/VoucherListPage.jsx';
+import { VoucherViewPage } from '../features/vouchers/VoucherViewPage.jsx';
 import { AppLayout } from '../layout/AppLayout.jsx';
 import { RequireAuth, RequirePermission } from './guards.jsx';
 import { NotFound, Placeholder } from './pages.jsx';
@@ -20,12 +23,21 @@ export const router = createBrowserRouter([
         element: <AppLayout />,
         children: [
           { index: true, element: <HomePage /> },
-          page('vouchers', 'voucher.view', 'Vouchers'),
           {
             element: <RequirePermission perm="voucher.create" />,
             children: [{ path: 'vouchers/new', element: <VoucherFormPage /> }],
           },
-          page('vouchers/:id', 'voucher.view', 'Voucher'),
+          {
+            element: <RequirePermission perm="voucher.view" />,
+            children: [
+              { path: 'vouchers', element: <VoucherListPage /> },
+              { path: 'vouchers/:id', element: <VoucherViewPage /> },
+            ],
+          },
+          {
+            element: <RequirePermission perm="voucher.edit" />,
+            children: [{ path: 'vouchers/:id/edit', element: <VoucherEditPage /> }],
+          },
           page('reports/statement', 'report.view', 'Statement'),
           page('reports/trial-balance', 'report.view', 'Trial Balance'),
           page('reports/day-book', 'report.view', 'Day Book'),

@@ -176,3 +176,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** the form is where users enter money, so its live numbers must match what the server will post, and a double click must never create two vouchers.
 
 **Review:** tests committed red first. The live-totals test imports the backend's own posting engine and compares it with the form's maths on 3,000 random lines, so "same money utils" is proven, not assumed. No double save is two guards: buttons and Ctrl+S ignore a second press while saving, and the same body always goes with the same Idempotency-Key (checked against the real API: two parallel saves gave one voucher, 201 then a 200 replay). Bodies built by the form's own helpers were posted to a seeded in-memory API: worked example 1,492.22 / 74.61 / 1,566.83 equal to the server preview, RV, JV, draft without a number, and server errors landing on form field names.
+
+---
+
+## 15. Voucher list, view, edit, cancel, delete (block 13)
+
+> yes
+
+(Approving the AI's proposed next step: "block 13: the voucher list with search, filters in the URL and paging; the view page with ledger rows and a History tab (old → new); edit, cancel and delete actions, reusing the form for edit.")
+
+**Why:** these screens show the edit/cancel/delete rules working (same number on edit, reversal rows on cancel, drafts only deleted), which the video has to demonstrate.
+
+**Review:** tests committed red first (URL filters, which actions each status allows, history wording). The risky part was the edit round trip: a saved voucher loaded into the form and saved unchanged produced no false diffs (only the version), and changing one rate showed exactly the affected fields old → new. Stale `If-Match` gives 409 with a "reload" message; cancel adds 3 reversal rows next to the 3 originals. One change after the smoke test: saving an edit with nothing changed no longer creates a new version and audit row.
