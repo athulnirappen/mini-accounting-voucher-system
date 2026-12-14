@@ -80,3 +80,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** every protected route depends on `req.user` (company + branch from the token) and on permission keys loaded from the DB, so this has to be correct and tested before the first voucher route.
 
 **Review:** tests committed red first. Mutation check: removing the "reuse revokes the family" line and the branch-membership check each made a test fail. The AI proposed an opaque refresh token instead of the JWT in PLAN.md; I accepted it and PLAN.md was updated.
+
+---
+
+## 7. Money and posting engine (block 4)
+
+> ok
+
+(Approving the AI's proposed next step: "block 4: the money and posting engine. These are pure functions with tests first, covering the worked example to the fils, CN/DN posting, journal balance and round-off.")
+
+**Why:** the maths and the debit/credit rules are the core of an accounting app, so they live in pure functions that are tested on their own, before any route or database code can hide a mistake.
+
+**Review:** tests committed red first, including 300 randomized vouchers that must all balance. Mutation check: switching to banker's rounding and disabling the balance gate both made tests fail. Note: the brief's worked example alone does not catch banker's rounding (none of its values end in exactly .5), so a dedicated rounding test is needed.

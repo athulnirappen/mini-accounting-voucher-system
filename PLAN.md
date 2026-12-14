@@ -38,6 +38,8 @@
 
 CN reverses the revenue and output tax through a separate contra account (Sales Returns), so gross sales stay visible on the P&L. DN mirrors this on the purchase side.
 
+**Discounts:** line discounts are deducted before Sales / Purchases are posted (the net method in the brief's posting table), so invoices never post to Discount Allowed. The account is seeded as the brief requires and is available for journals (e.g. a settlement discount).
+
 **Round Off:** each line is rounded first, then `Σ rounded line totals` is compared with `Σ rounded net + Σ rounded VAT`. Any difference (in minor units) goes to Round Off on the side that brings the voucher into balance. Usually it is 0. The hook is kept so that invoice-level rounding can be added later. The posting engine **rejects any voucher where Σ Dr ≠ Σ Cr** before anything is written.
 
 ### Worked example (acceptance check)
