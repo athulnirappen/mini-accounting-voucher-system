@@ -30,3 +30,18 @@ Each entry: what the AI wrote, why it was wrong, how it was fixed, and the test 
 **Fix:** use `insertMany(docs, { session })`, which sends one command. This is now a rule in CLAUDE.md ("Transactions").
 
 **Protected by:** `backend/tests/transaction.test.js`, "rolls back every write when the work function throws".
+
+---
+
+## 3. `app.set('trust proxy', 1)`: audit rows got the proxy's IP, not the user's
+
+**What it wrote:** in block 1, `app.set('trust proxy', 1)`, with the comment "Render and Vercel sit in front of the app; trust one proxy hop".
+
+**Why it was wrong:** the comment names two services and then trusts one hop. The real chain has four. After the first live login, the audit row held `10.28.199.10`, a Render-internal address, so every audit row would have recorded the same useless IP. The brief requires the IP in the audit trail.
+
+**How it was caught:** I compared the audit row of a live login with my own public IP. A temporary commit (reverted right after) recorded the raw headers:
+`X-Forwarded-For: <browser>, <Vercel egress>, <Cloudflare>, <Render 10.x>`, with the socket on `::1`. That is 4 proxy hops.
+
+**Fix:** `TRUST_PROXY_HOPS` env var (1 locally, 4 on Render via render.yaml), passed to `createApp()`. Caveat (also in the README): a client that calls the Render URL directly instead of going through Vercel could spoof its IP.
+
+**Protected by:** `backend/tests/auth.test.js`, "records the browser IP, not a proxy IP, when trusting the production hop count".

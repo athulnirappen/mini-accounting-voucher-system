@@ -1,15 +1,16 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { dbStatus } from './config/db.js';
+import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 
 // Builds the Express app without starting it, so tests can import it with Supertest.
-export function createApp() {
+export function createApp({ trustProxyHops = env.trustProxyHops } = {}) {
   const app = express();
 
-  // Render and Vercel sit in front of the app; trust one proxy hop so req.ip is the client's IP
-  app.set('trust proxy', 1);
+  // Number of proxy hops to trust, so req.ip (stored in the audit log) is the browser's IP
+  app.set('trust proxy', trustProxyHops);
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 

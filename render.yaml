@@ -20,3 +20,7 @@ services:
         value: 15m
       - key: REFRESH_TOKEN_DAYS
         value: '7'
+      # Browser -> Vercel -> Cloudflare -> Render internal -> local proxy -> app.
+      # Measured from X-Forwarded-For in production; see README "Client IP".
+      - key: TRUST_PROXY_HOPS
+        value: '4'

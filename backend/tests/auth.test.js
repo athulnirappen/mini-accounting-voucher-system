@@ -201,3 +201,17 @@ describe('POST /auth/logout', () => {
     expect(again.status).toBe(401);
   });
 });
+
+describe('client IP behind proxies', () => {
+  it('records the browser IP, not a proxy IP, when trusting the production hop count', async () => {
+    // Chain seen in production: browser, Vercel egress, Cloudflare, Render internal,
+    // then a local proxy on the socket. Trusting 4 hops lands on the browser.
+    const prodLike = createApp({ trustProxyHops: 4 });
+    await request(prodLike)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', '103.42.196.114, 3.110.178.191, 172.68.174.82, 10.28.199.10')
+      .send({ email: 'viewer@demo.test', password: password('viewer@demo.test') });
+    const row = await AuditLog.findOne({ action: 'login' }).lean();
+    expect(row.ip).toBe('103.42.196.114');
+  });
+});

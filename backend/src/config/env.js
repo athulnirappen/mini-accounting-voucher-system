@@ -20,4 +20,7 @@ export const env = {
   jwtAccessSecret,
   accessTokenTtl: process.env.ACCESS_TOKEN_TTL || '15m',
   refreshTokenDays: Number(process.env.REFRESH_TOKEN_DAYS) || 7,
+  // Proxies between the browser and this app (Express 'trust proxy'), so req.ip is the
+  // browser's IP. Production: Vercel + Cloudflare + Render internal + local proxy = 4.
+  trustProxyHops: Number(process.env.TRUST_PROXY_HOPS ?? 1),
 };
