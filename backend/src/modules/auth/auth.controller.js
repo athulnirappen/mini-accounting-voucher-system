@@ -2,7 +2,17 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import * as authService from './auth.service.js';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './cookies.js';
 
-const requestContext = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') });
+// TEMP DIAGNOSTIC: capture the proxy chain to choose the right trust proxy setting
+const requestContext = (req) => ({
+  ip: req.ip,
+  userAgent: JSON.stringify({
+    xff: req.get('x-forwarded-for'),
+    real: req.get('x-real-ip'),
+    vercel: req.get('x-vercel-forwarded-for'),
+    cf: req.get('cf-connecting-ip'),
+    socket: req.socket.remoteAddress,
+  }),
+});
 
 export const login = asyncHandler(async (req, res) => {
   const { session, refreshToken } = await authService.login(req.body, requestContext(req));
