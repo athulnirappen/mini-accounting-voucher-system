@@ -59,3 +59,7 @@ export const voucherBodySchema = z
 export const nextNumberQuerySchema = z.object({ type: z.enum(VOUCHER_TYPES), date: isoDate });
 
 export const idParamsSchema = z.object({ id: objectId });
+
+export const cancelBodySchema = z.object({
+  reason: z.string({ error: 'Give a reason' }).trim().min(3, 'Give a reason').max(500),
+});

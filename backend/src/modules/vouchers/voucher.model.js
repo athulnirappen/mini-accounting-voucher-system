@@ -68,6 +68,9 @@ const voucherSchema = new mongoose.Schema(
     partyId: objectIdRef('Party'),
     cashBankAccountId: objectIdRef('Account'), // RV / PV
     againstInvoiceId: objectIdRef('Voucher'), // RV: the invoice it pays (L2 link)
+    // SI: touched by every transaction that links a receipt to it. Cancel also writes this
+    // document, so MongoDB serializes 'link a receipt' and 'cancel the invoice'.
+    linkedAt: Date,
     reference: { type: String, trim: true },
     narration: { type: String, trim: true },
 

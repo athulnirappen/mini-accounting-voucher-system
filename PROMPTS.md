@@ -104,3 +104,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** gap-free numbering under concurrent saves is the riskiest requirement in the brief, so it gets its own block with the required test written first.
 
 **Review:** tests committed red first. Ran the concurrency tests 5 more times (all green). Mutation checks: taking the number outside the transaction made 3 tests fail (a failed save would leave a gap). A read-then-write counter outside a transaction failed the 20-parallel test: two saves got the same number and the unique index rejected one with 409. Inside a transaction, MongoDB turns that race into a retried write conflict.
+
+---
+
+## 9. Edit, cancel, delete (block 6)
+
+> ok continue
+
+(Approving the AI's proposed next step: "block 6: edit, cancel and delete-draft. That covers edits that replace the ledger rows (version + 1, same number), cancel with reversal rows and a required reason, blocking cancel while a receipt is linked, the lock date checked on both dates, and full before/after in the audit log.")
+
+**Why:** edit and cancel change posted money, so they need the same all-or-nothing transaction as save, and they are required test 4.
+
+**Review:** tests committed red first. Mutation checks: an edit that appends rows instead of replacing them, skipping the old-date lock check, and removing the invoice "link guard" each made a test fail. Without the guard, a parallel "cancel invoice" and "link receipt" BOTH succeeded every time, leaving a cancelled invoice with a posted receipt still linked to it.

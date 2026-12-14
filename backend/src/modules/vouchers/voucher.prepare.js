@@ -50,20 +50,26 @@ export async function loadScope(user, isoDate) {
   if (fy.isClosed) {
     throw AppError.conflict(`Financial year ${fy.name} is closed`, { date: 'Closed' }, 'FY_CLOSED');
   }
-  if (company.periodLockDate && date <= company.periodLockDate) {
-    throw AppError.conflict(
-      `The period is locked up to ${isoFromDate(company.periodLockDate)}`,
-      { date: 'This date is locked' },
-      'PERIOD_LOCKED',
-    );
-  }
+  assertDateOpen(company.periodLockDate, date);
   return {
     companyId: user.companyId,
     branchId: user.branchId,
     branchCode: branch.code,
     fy,
     date,
+    lockDate: company.periodLockDate,
   };
+}
+
+// No posting, editing or cancelling on or before the lock date.
+export function assertDateOpen(lockDate, date) {
+  if (lockDate && date <= lockDate) {
+    throw AppError.conflict(
+      `The period is locked up to ${isoFromDate(lockDate)}`,
+      { date: 'This date is locked' },
+      'PERIOD_LOCKED',
+    );
+  }
 }
 
 // { CUSTOMERS: ObjectId, SALES: ObjectId, ... } for the posting engine

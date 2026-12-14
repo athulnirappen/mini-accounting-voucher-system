@@ -3,7 +3,12 @@ import { authenticate } from '../../middleware/authenticate.js';
 import { requirePermission, requirePermissionWhen } from '../../middleware/requirePermission.js';
 import { validate } from '../../middleware/validate.js';
 import * as vouchers from './voucher.controller.js';
-import { idParamsSchema, nextNumberQuerySchema, voucherBodySchema } from './voucher.schema.js';
+import {
+  cancelBodySchema,
+  idParamsSchema,
+  nextNumberQuerySchema,
+  voucherBodySchema,
+} from './voucher.schema.js';
 
 export const voucherRoutes = Router();
 voucherRoutes.use(authenticate);
@@ -34,4 +39,22 @@ voucherRoutes.post(
   requirePermission('voucher.post'),
   validate({ params: idParamsSchema }),
   vouchers.post,
+);
+voucherRoutes.put(
+  '/:id',
+  requirePermission('voucher.edit'),
+  validate({ params: idParamsSchema, body: voucherBodySchema }),
+  vouchers.edit,
+);
+voucherRoutes.post(
+  '/:id/cancel',
+  requirePermission('voucher.cancel'),
+  validate({ params: idParamsSchema, body: cancelBodySchema }),
+  vouchers.cancel,
+);
+voucherRoutes.delete(
+  '/:id',
+  requirePermission('voucher.delete'),
+  validate({ params: idParamsSchema }),
+  vouchers.remove,
 );

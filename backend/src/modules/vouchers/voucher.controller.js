@@ -33,3 +33,40 @@ export const create = asyncHandler(async (req, res) => {
 export const post = asyncHandler(async (req, res) => {
   res.json(await vouchers.postDraft(req.user, req.valid.params.id, requestContext(req)));
 });
+
+// Optional If-Match: <version> header (also "2" or W/"2"), for optimistic concurrency
+function expectedVersion(req) {
+  const header = req.get('If-Match');
+  if (header === undefined) return undefined;
+  const match = /^(?:W\/)?"?(\d+)"?$/.exec(header.trim());
+  if (!match)
+    throw AppError.badRequest('If-Match must be the voucher version', {}, 'INVALID_IF_MATCH');
+  return Number(match[1]);
+}
+
+export const edit = asyncHandler(async (req, res) => {
+  res.json(
+    await vouchers.editVoucher(req.user, req.valid.params.id, req.body, {
+      expectedVersion: expectedVersion(req),
+      ctx: requestContext(req),
+    }),
+  );
+});
+
+export const cancel = asyncHandler(async (req, res) => {
+  res.json(
+    await vouchers.cancelVoucher(req.user, req.valid.params.id, {
+      reason: req.body.reason,
+      expectedVersion: expectedVersion(req),
+      ctx: requestContext(req),
+    }),
+  );
+});
+
+export const remove = asyncHandler(async (req, res) => {
+  await vouchers.deleteDraft(req.user, req.valid.params.id, {
+    expectedVersion: expectedVersion(req),
+    ctx: requestContext(req),
+  });
+  res.status(204).end();
+});
