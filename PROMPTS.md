@@ -140,3 +140,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** the voucher form, the reports and the admin screens all need these lists, and the Admin must be able to change permissions from the UI rather than through code (no `role === 'Admin'`).
 
 **Review:** tests committed red first. Mutation checks: removing the "cannot remove user.manage from your own role" guard, the "cannot deactivate yourself" guard, and the branch/role ownership check on new users each made a test fail.
+
+---
+
+## 12. Reports and export (block 9)
+
+> yes
+
+(Approving the AI's proposed next step: "block 9: the party statement (required test 8), Trial Balance, Day Book, P&L, Balance Sheet, the all-branches view, and CSV/XLSX export.")
+
+**Why:** reports are what the business reads, and two required tests (2: the trial balance always balances; 8: opening + rows = closing) can only be proven against real ledger rows.
+
+**Review:** tests committed red first. Mutation checks, each made a test fail: counting the from-day in the opening balance, page 2 ignoring the rows of page 1 in its running balance, reports ignoring the branch, the Balance Sheet without profit to date, removing the `report.allBranches` check, and removing the CSV formula guard. The Excel export uses a small writer on Node's built-in zlib instead of a new dependency; a generated file was opened with Windows' own zip reader and every XML part parsed.

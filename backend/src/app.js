@@ -13,6 +13,7 @@ import {
 } from './modules/company/company.routes.js';
 import { itemRoutes } from './modules/items/item.routes.js';
 import { partyRoutes } from './modules/parties/party.routes.js';
+import { reportRoutes } from './modules/reports/report.routes.js';
 import { permissionRoutes, roleRoutes } from './modules/roles/role.routes.js';
 import { taxRoutes } from './modules/taxes/tax.routes.js';
 import { userRoutes } from './modules/users/user.routes.js';
@@ -42,6 +43,7 @@ export function createApp({ trustProxyHops = env.trustProxyHops } = {}) {
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/roles', roleRoutes);
   app.use('/api/v1/permissions', permissionRoutes);
+  app.use('/api/v1/reports', reportRoutes);
 
   app.use('/api', notFound);
   app.use(errorHandler);

@@ -142,7 +142,7 @@ describe('Statement (required test 8: opening + rows = closing)', () => {
       to: '2026-06-01',
     });
     expect(backwards.status).toBe(400);
-    expect(backwards.body.error.fields).toHaveProperty('to');
+    expect(backwards.body.error.fields).toHaveProperty(['query.to']); // query fields are prefixed
     const unknown = await report(admin, 'statement', {
       ...range,
       accountId: '0123456789abcdef01234567',

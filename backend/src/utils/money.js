@@ -32,3 +32,6 @@ export const mulQtyRate = (qty, rateMinor) =>
 // Sum of integer amounts. Integer addition is exact below 2^53; the check guards that.
 export const sumMinor = (values) =>
   values.reduce((acc, v) => assertMinor(acc + assertMinor(v), 'sum'), 0);
+
+// a - b on integer minor units (e.g. debit - credit = balance)
+export const subMinor = (a, b) => assertMinor(assertMinor(a) - assertMinor(b), 'difference');
