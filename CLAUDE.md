@@ -3,7 +3,7 @@
 Design: [PLAN.md](PLAN.md). If a request breaks a rule here, **stop and ask**. If this file and PLAN.md disagree, PLAN.md wins; point out the mismatch.
 
 ## Stack
-Node 22, Express 4, Mongoose 9, Zod 3, decimal.js, JWT + bcrypt · React 18, Vite 8, TanStack Query 5, React Hook Form, Tailwind 3 · MongoDB **replica set** (Atlas M0) · Vitest + Supertest + `MongoMemoryReplSet` · JS ESM, ESLint + Prettier · Render (API), Vercel (UI, rewrites `/api/*` to Render).
+Node 22, Express 4, Mongoose 9, Zod 4, decimal.js, JWT + bcrypt · React 18, Vite 8, TanStack Query 5, React Hook Form, Tailwind 3 · MongoDB **replica set** (Atlas M0) · Vitest + Supertest + `MongoMemoryReplSet` · JS ESM, ESLint + Prettier · Render (API), Vercel (UI, rewrites `/api/*` to Render).
 
 ## Structure
 `backend/src/{config,middleware,utils,seed,modules/<name>,services/{posting,numbering,ledger}}`, `backend/tests/`, `frontend/src/{app,layout,features,components,lib}`
