@@ -4,6 +4,7 @@ import { dbStatus } from './config/db.js';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { voucherRoutes } from './modules/vouchers/voucher.routes.js';
 
 // Builds the Express app without starting it, so tests can import it with Supertest.
 export function createApp({ trustProxyHops = env.trustProxyHops } = {}) {
@@ -19,7 +20,7 @@ export function createApp({ trustProxyHops = env.trustProxyHops } = {}) {
   });
 
   app.use('/api/v1/auth', authRoutes);
-  // Feature routers mount here under /api/v1
+  app.use('/api/v1/vouchers', voucherRoutes);
 
   app.use('/api', notFound);
   app.use(errorHandler);

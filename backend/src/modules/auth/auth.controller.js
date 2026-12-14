@@ -2,7 +2,7 @@ import { asyncHandler } from '../../utils/asyncHandler.js';
 import * as authService from './auth.service.js';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './cookies.js';
 
-const requestContext = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') });
+import { requestContext } from '../../utils/requestContext.js';
 
 export const login = asyncHandler(async (req, res) => {
   const { session, refreshToken } = await authService.login(req.body, requestContext(req));

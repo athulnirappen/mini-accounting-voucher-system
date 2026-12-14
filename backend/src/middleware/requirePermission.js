@@ -26,3 +26,10 @@ export function requirePermission(...required) {
     next();
   });
 }
+
+// Checks the permissions only when predicate(req) is true, e.g. posting needs voucher.post
+// but saving a draft does not. Runs before validate(), so it reads the raw body.
+export function requirePermissionWhen(predicate, ...required) {
+  const check = requirePermission(...required);
+  return (req, res, next) => (predicate(req) ? check(req, res, next) : next());
+}

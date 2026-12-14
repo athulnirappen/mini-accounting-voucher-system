@@ -92,3 +92,15 @@ Tool: Claude Code (VS Code extension). Each prompt is followed by one line on wh
 **Why:** the maths and the debit/credit rules are the core of an accounting app, so they live in pure functions that are tested on their own, before any route or database code can hide a mistake.
 
 **Review:** tests committed red first, including 300 randomized vouchers that must all balance. Mutation check: switching to banker's rounding and disabling the balance gate both made tests fail. Note: the brief's worked example alone does not catch banker's rounding (none of its values end in exactly .5), so a dedicated rounding test is needed.
+
+---
+
+## 8. Numbering and the save transaction (block 5)
+
+> do it now
+
+(Approving the AI's proposed next step: "block 5: voucher numbering and the save transaction. That's preview, next-number, create and post, with the required test that 20 saves at the same moment get 20 numbers with no gaps.")
+
+**Why:** gap-free numbering under concurrent saves is the riskiest requirement in the brief, so it gets its own block with the required test written first.
+
+**Review:** tests committed red first. Ran the concurrency tests 5 more times (all green). Mutation checks: taking the number outside the transaction made 3 tests fail (a failed save would leave a gap). A read-then-write counter outside a transaction failed the 20-parallel test: two saves got the same number and the unique index rejected one with 409. Inside a transaction, MongoDB turns that race into a retried write conflict.
