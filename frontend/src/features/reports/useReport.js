@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../../lib/api.js';
 import { downloadReport } from '../../lib/download.js';
+import { toast } from '../../lib/toast.js';
 import { reportParams, reportQuery } from '../../lib/reportParams.js';
 import { todayIso } from '../../lib/voucherForm.js';
 
@@ -32,21 +33,24 @@ export function useReport(name) {
   };
 
   const [exporting, setExporting] = useState(null);
-  const [exportError, setExportError] = useState(null);
   const exportAs = async (format) => {
     if (!query || exporting) return;
     setExporting(format);
-    setExportError(null);
     try {
       // The export always holds every row, whatever page is on screen
       const { page: _page, limit: _limit, ...rest } = query;
-      await downloadReport(`/reports/${name}`, { ...rest, format }, `${name}.${format}`);
+      const file = await downloadReport(
+        `/reports/${name}`,
+        { ...rest, format },
+        `${name}.${format}`,
+      );
+      toast.success(`Downloaded ${file}`);
     } catch (err) {
-      setExportError(err.message);
+      toast.error(err);
     } finally {
       setExporting(null);
     }
   };
 
-  return { params, query, result, set, exportAs, exporting, exportError };
+  return { params, query, result, set, exportAs, exporting };
 }

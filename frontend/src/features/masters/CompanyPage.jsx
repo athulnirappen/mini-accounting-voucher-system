@@ -4,7 +4,9 @@ import { useCan } from '../../app/useSession.js';
 import { Modal } from '../../components/Modal.jsx';
 import { Alert, Button, Field, PageHeader, Spinner } from '../../components/ui.jsx';
 import { api } from '../../lib/api.js';
+import { masterSavedText } from '../../lib/feedback.js';
 import { applyServerErrors } from '../../lib/forms.js';
+import { toast } from '../../lib/toast.js';
 import { useMasterList, useMasterMutation } from './masterQueries.js';
 
 const day = (d) => (d ? String(d).slice(0, 10) : '');
@@ -38,6 +40,7 @@ function CreateDialog({ title, fields, path, toBody, onClose }) {
     setBanner(null);
     try {
       await create.mutateAsync(toBody(values));
+      toast.success(masterSavedText(path, true));
       onClose();
     } catch (err) {
       setBanner(applyServerErrors(err, setError));
@@ -80,7 +83,6 @@ function CreateDialog({ title, fields, path, toBody, onClose }) {
 
 function LockDate({ company, canManage }) {
   const [value, setValue] = useState(day(company.periodLockDate));
-  const [error, setError] = useState(null);
   const save = useMasterMutation('/company', (lockDate) =>
     api('/company/lock-date', { method: 'PATCH', body: { lockDate } }),
   );
@@ -105,8 +107,11 @@ function LockDate({ company, canManage }) {
               busy={save.isPending}
               disabled={!changed}
               onClick={() => {
-                setError(null);
-                save.mutate(value || null, { onError: (err) => setError(err.message) });
+                save.mutate(value || null, {
+                  onSuccess: () =>
+                    toast.success(value ? `Lock date set to ${value}` : 'Lock date removed'),
+                  onError: (err) => toast.error(err),
+                });
               }}
             >
               Save
@@ -122,7 +127,6 @@ function LockDate({ company, canManage }) {
           <span className="text-sm text-slate-500">No lock date set.</span>
         )}
       </div>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
     </Section>
   );
 }
@@ -130,7 +134,6 @@ function LockDate({ company, canManage }) {
 function Branches({ canManage }) {
   const list = useMasterList('/branches');
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState(null);
   const update = useMasterMutation('/branches', ({ id, body }) =>
     api(`/branches/${id}`, { method: 'PATCH', body }),
   );
@@ -140,7 +143,6 @@ function Branches({ canManage }) {
       subtitle="The code is part of every voucher number (DXB-SI-2026-00001) and cannot change."
       action={canManage && <Button onClick={() => setCreating(true)}>New branch</Button>}
     >
-      {error && <Alert>{error}</Alert>}
       {list.isLoading ? (
         <Spinner />
       ) : (
@@ -165,10 +167,15 @@ function Branches({ canManage }) {
                       type="button"
                       className="text-sm font-medium text-teal-700 hover:underline"
                       onClick={() => {
-                        setError(null);
                         update.mutate(
                           { id: b._id, body: { isActive: !b.isActive } },
-                          { onError: (err) => setError(err.message) },
+                          {
+                            onSuccess: () =>
+                              toast.success(
+                                `Branch ${b.code} ${b.isActive ? 'deactivated' : 'activated'}`,
+                              ),
+                            onError: (err) => toast.error(err),
+                          },
                         );
                       }}
                     >
@@ -209,7 +216,6 @@ function Branches({ canManage }) {
 function FinancialYears({ canManage }) {
   const list = useMasterList('/financial-years');
   const [creating, setCreating] = useState(false);
-  const [error, setError] = useState(null);
   const update = useMasterMutation('/financial-years', ({ id, isClosed }) =>
     api(`/financial-years/${id}`, { method: 'PATCH', body: { isClosed } }),
   );
@@ -219,7 +225,6 @@ function FinancialYears({ canManage }) {
       subtitle="The year name is part of voucher numbers. A closed year takes no new vouchers or changes."
       action={canManage && <Button onClick={() => setCreating(true)}>New financial year</Button>}
     >
-      {error && <Alert>{error}</Alert>}
       {list.isLoading ? (
         <Spinner />
       ) : (
@@ -246,10 +251,15 @@ function FinancialYears({ canManage }) {
                       type="button"
                       className="text-sm font-medium text-teal-700 hover:underline"
                       onClick={() => {
-                        setError(null);
                         update.mutate(
                           { id: fy._id, isClosed: !fy.isClosed },
-                          { onError: (err) => setError(err.message) },
+                          {
+                            onSuccess: () =>
+                              toast.success(
+                                `Financial year ${fy.name} ${fy.isClosed ? 'reopened' : 'closed'}`,
+                              ),
+                            onError: (err) => toast.error(err),
+                          },
                         );
                       }}
                     >

@@ -15,9 +15,11 @@ export async function downloadReport(path, query, fallbackName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = filenameFromDisposition(res.headers.get('content-disposition'), fallbackName);
+  const name = filenameFromDisposition(res.headers.get('content-disposition'), fallbackName);
+  a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return name;
 }

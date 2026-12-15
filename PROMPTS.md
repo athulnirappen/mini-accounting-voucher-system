@@ -252,3 +252,21 @@ The vouchers it created are tagged `LIVE-CHECK`. `npm run seed:reset` removes th
 - **CN/DN.** The worked figures were computed by hand: a half-up VAT of 6.275 → 6.28, and 9.999 → 10.00.
 - **Postman.** The collection is generated and was then run in order against a freshly seeded API: 67 of 67 requests passed and every saved id was filled in. The role-permissions request sends back the Clerk role's current list, so running the collection doesn't change the demo data.
 - **AI-REVIEW #6.** The AI's first draft said a mutation test had exposed a double refresh in the client. The transcript showed otherwise: the loose test was caught in review before the client existed. The entry was rewritten to say what actually happened.
+
+---
+
+## 20. Toast messages (block 18)
+
+> should we use some modern design for front end and toast message for suceess and errors
+
+> start the remaining tasks
+
+(Approving the AI's plan: "toasts first: our own small component, no new dependency, for successes and for errors that belong to no single field; field errors stay inline", followed by a design polish pass as a separate block.)
+
+**Why:** most actions finished silently. A saved voucher never said which number it got, even though that is the moment the video has to show. Errors were scattered across four kinds of inline alert.
+
+**Review:**
+- **Tests first.** The tests were committed red. They cover auto-close timing, a longer time for errors, the same message not stacking, a cap of 3, pausing while the mouse is over a toast, and error wording (a 500 never shows internal detail; a 403 says "in this branch"). A mutation check broke four rules one at a time, and each was caught.
+- **Browser check.** Headless Chrome drove a seeded local API through the real screens: save from the form (with a link to the voucher), edit, post a draft, cancel, set the lock date, a locked-period error, and a branch switch.
+- **One fix after the screenshots.** The toast covered the voucher form's sticky Save bar, so toasts moved to the top-right, under the header.
+- **No double messages.** The old saved / flash / action-error alerts were removed, so nothing is announced twice.

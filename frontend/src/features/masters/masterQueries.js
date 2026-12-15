@@ -2,8 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { api } from '../../lib/api.js';
+import { masterSavedText } from '../../lib/feedback.js';
 import { applyServerErrors } from '../../lib/forms.js';
 import { patchBody } from '../../lib/masterForms.js';
+import { toast } from '../../lib/toast.js';
 
 // '/parties' -> 'parties': the cache key root, shared with the voucher form's pickers,
 // so a new party shows up there at once.
@@ -45,6 +47,7 @@ export function useMasterForm({ path, row, toForm, toBody, editable, onDone }) {
     if (row && Object.keys(body).length === 0) return onDone(); // nothing changed
     try {
       await mutation.mutateAsync(body);
+      toast.success(masterSavedText(path, !row));
       onDone();
     } catch (err) {
       setBanner(applyServerErrors(err, form.setError));

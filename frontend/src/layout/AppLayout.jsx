@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { MENU } from '../app/menu.js';
 import { useSession } from '../app/useSession.js';
+import { Toaster } from '../components/Toaster.jsx';
 import { Button } from '../components/ui.jsx';
 import { visibleMenu } from '../lib/permissions.js';
 import { logout } from '../lib/session.js';
@@ -79,6 +80,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <Toaster />
     </div>
   );
 }

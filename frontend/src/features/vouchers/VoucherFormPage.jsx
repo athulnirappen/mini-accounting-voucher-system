@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router';
+import { useBlocker, useNavigate, useSearchParams } from 'react-router';
 import { useCan } from '../../app/useSession.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Alert, Button, PageHeader } from '../../components/ui.jsx';
 import { applyServerErrors } from '../../lib/forms.js';
 import { useEntryKeys } from '../../lib/keyboard.js';
+import { voucherSavedText } from '../../lib/feedback.js';
 import { formatMinor } from '../../lib/money.js';
+import { toast } from '../../lib/toast.js';
 import { useDebounced } from '../../lib/useDebounced.js';
 import {
   createKeyKeeper,
@@ -49,7 +51,6 @@ export function VoucherForm({ type, onTypeChange, editing = null }) {
   const leaving = useRef(false); // set just before navigating away after a save
   const [keys] = useState(() => createKeyKeeper());
   const [banner, setBanner] = useState(null);
-  const [saved, setSaved] = useState(null);
 
   const {
     register,
@@ -104,19 +105,25 @@ export function VoucherForm({ type, onTypeChange, editing = null }) {
       async (formValues) => {
         saving.current = true;
         setBanner(null);
-        setSaved(null);
         const body = toRequestBody(formValues, saveAs);
         try {
           if (editing) {
             // Same number, version + 1; If-Match refuses it if someone changed it meanwhile
-            await edit.mutateAsync({ id: editing._id, version: editing.version, body });
+            const { voucher } = await edit.mutateAsync({
+              id: editing._id,
+              version: editing.version,
+              body,
+            });
             leaving.current = true;
-            navigate(closeTo, { replace: true, state: { flash: 'Changes saved.' } });
+            toast.success(`Changes saved · version ${voucher.version}, same number`);
+            navigate(closeTo, { replace: true });
             return;
           }
           const { voucher } = await save.mutateAsync({ body, idempotencyKey: keys.keyFor(body) });
           keys.reset();
-          setSaved(voucher);
+          toast.success(voucherSavedText(voucher), {
+            link: { to: `/vouchers/${voucher._id}`, label: 'View voucher' },
+          });
           reset(emptyForm(type, formValues.date)); // ready for the next one, same date
         } catch (err) {
           setBanner(applyServerErrors(err, setError));
@@ -173,22 +180,6 @@ export function VoucherForm({ type, onTypeChange, editing = null }) {
         }}
         className="space-y-4 pb-24"
       >
-        {saved && (
-          <Alert tone="info">
-            {saved.status === 'Draft' ? (
-              <>Saved as a draft (drafts get a number when they are posted).</>
-            ) : (
-              <>
-                Posted <span className="font-mono font-medium">{saved.number}</span> for{' '}
-                <span className="num font-medium">{formatMinor(saved.totals?.total)}</span>.
-              </>
-            )}{' '}
-            <Link to={`/vouchers/${saved._id}`} className="font-medium underline">
-              View it
-            </Link>{' '}
-            or enter the next one.
-          </Alert>
-        )}
         {banner && <Alert>{banner}</Alert>}
 
         <VoucherHeader

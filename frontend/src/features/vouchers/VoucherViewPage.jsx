@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useSession } from '../../app/useSession.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.jsx';
 import { Alert, Button, PageHeader, Spinner } from '../../components/ui.jsx';
+import { voucherSavedText } from '../../lib/feedback.js';
 import { formatMinor, sumMinor } from '../../lib/money.js';
+import { toast } from '../../lib/toast.js';
 import { availableActions } from '../../lib/voucherActions.js';
 import { typeLabel, voucherKind } from '../../lib/voucherForm.js';
 import { CancelDialog } from './CancelDialog.jsx';
@@ -166,13 +168,11 @@ function LedgerTable({ rows, status }) {
 
 export function VoucherViewPage() {
   const { id } = useParams();
-  const location = useLocation();
   const navigate = useNavigate();
   const { permissions } = useSession();
   const query = useVoucher(id);
   const [tab, setTab] = useState('details');
   const [dialog, setDialog] = useState(null); // 'cancel' | 'delete' | null
-  const [actionError, setActionError] = useState(null);
   const post = usePostDraft();
   const del = useDeleteVoucher();
 
@@ -199,12 +199,12 @@ export function VoucherViewPage() {
   const { voucher, ledger } = query.data;
   const actions = availableActions(voucher, permissions);
   const kind = voucherKind(voucher.type);
-  const run = async (promise) => {
-    setActionError(null);
+  const run = async (promise, success) => {
     try {
-      await promise;
+      const result = await promise;
+      toast.success(success(result));
     } catch (err) {
-      setActionError(err.message);
+      toast.error(err);
     }
   };
 
@@ -230,7 +230,10 @@ export function VoucherViewPage() {
               </Link>
             )}
             {actions.post && (
-              <Button busy={post.isPending} onClick={() => run(post.mutateAsync({ id }))}>
+              <Button
+                busy={post.isPending}
+                onClick={() => run(post.mutateAsync({ id }), (r) => voucherSavedText(r.voucher))}
+              >
                 Post
               </Button>
             )}
@@ -249,8 +252,6 @@ export function VoucherViewPage() {
       />
 
       <div className="space-y-4">
-        {location.state?.flash && <Alert tone="info">{location.state.flash}</Alert>}
-        {actionError && <Alert>{actionError}</Alert>}
         {voucher.status === 'Cancelled' && (
           <Alert tone="warning">
             Cancelled by {voucher.cancelledByName ?? '—'} on{' '}
@@ -333,6 +334,7 @@ export function VoucherViewPage() {
             del
               .mutateAsync({ id, version: voucher.version })
               .then(() => navigate('/vouchers', { replace: true })),
+            () => 'Draft deleted. It had no number, so no gap is left.',
           );
         }}
       />

@@ -3,6 +3,7 @@ import { useFieldArray, useForm } from 'react-hook-form';
 import { Modal } from '../../components/Modal.jsx';
 import { Alert, Button, Field, PageHeader, Spinner } from '../../components/ui.jsx';
 import { api } from '../../lib/api.js';
+import { toast } from '../../lib/toast.js';
 import { applyServerErrors } from '../../lib/forms.js';
 import { branchRolesBody, patchBody } from '../../lib/masterForms.js';
 import { useMasterList, useMasterMutation } from '../masters/masterQueries.js';
@@ -108,6 +109,9 @@ function UserDialog({ user, branches, roles, onClose }) {
           await setRoles.mutateAsync({ branchRoles: roles.branchRoles });
         }
       }
+      toast.success(
+        user ? `${values.name.trim()} updated` : `${values.name.trim()} can now log in`,
+      );
       onClose();
     } catch (err) {
       setBanner(applyServerErrors(err, setError));

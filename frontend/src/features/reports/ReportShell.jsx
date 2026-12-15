@@ -8,7 +8,7 @@ import { formatMinor } from '../../lib/money.js';
 //   dates: 'range' (from - to) or 'asOf'
 //   extra: more filter controls (the statement's account / party picker)
 export function ReportShell({ title, subtitle, report, dates, extra, empty, children }) {
-  const { params, query, result, set, exportAs, exporting, exportError } = report;
+  const { params, query, result, set, exportAs, exporting } = report;
   const canAll = useCan('report.allBranches');
 
   return (
@@ -86,12 +86,6 @@ export function ReportShell({ title, subtitle, report, dates, extra, empty, chil
         )}
         {result.isFetching && <Spinner className="mb-2 h-4 w-4 text-slate-400" />}
       </div>
-
-      {exportError && (
-        <div className="mb-4">
-          <Alert>Export failed: {exportError}</Alert>
-        </div>
-      )}
 
       {!query ? (
         <div className="card p-6 text-sm text-slate-500">{empty}</div>

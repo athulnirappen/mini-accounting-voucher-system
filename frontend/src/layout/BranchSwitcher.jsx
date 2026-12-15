@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useSession } from '../app/useSession.js';
 import { switchBranch } from '../lib/session.js';
+import { toast } from '../lib/toast.js';
 
 // Each branch shows the user's role there: the menu and data change with the branch.
 export function BranchSwitcher() {
@@ -9,7 +10,12 @@ export function BranchSwitcher() {
   const navigate = useNavigate();
   const mutation = useMutation({
     mutationFn: switchBranch,
-    onSuccess: () => navigate('/'), // the page may not be allowed in the new branch
+    onSuccess: (_data, branchId) => {
+      const b = branches.find((x) => x.id === branchId);
+      if (b) toast.success(`Switched to ${b.code} · ${b.name}. Your role here: ${b.role}`);
+      navigate('/'); // the page may not be allowed in the new branch
+    },
+    onError: (err) => toast.error(err),
   });
 
   if (branches.length <= 1) {
@@ -37,11 +43,6 @@ export function BranchSwitcher() {
           </option>
         ))}
       </select>
-      {mutation.isError && (
-        <span role="alert" className="text-xs text-red-600">
-          {mutation.error.message}
-        </span>
-      )}
     </div>
   );
 }

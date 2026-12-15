@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { Alert, Button, Field } from '../../components/ui.jsx';
 import { applyServerErrors } from '../../lib/forms.js';
+import { toast } from '../../lib/toast.js';
 import { useCancelVoucher } from './voucherQueries.js';
 
 // Cancel needs a reason. The server adds reversal rows and keeps the originals; it
@@ -26,6 +27,7 @@ export function CancelDialog({ open, voucher, onClose }) {
   const onSubmit = handleSubmit(async ({ reason }) => {
     try {
       await cancel.mutateAsync({ id: voucher._id, version: voucher.version, reason });
+      toast.success(`${voucher.number} cancelled. Reversal rows were added to the ledger.`);
       close();
     } catch (err) {
       const message = applyServerErrors(err, setError, ['reason']);

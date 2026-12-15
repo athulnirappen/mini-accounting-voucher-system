@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Alert, Button, PageHeader, Spinner } from '../../components/ui.jsx';
 import { api, refreshSession } from '../../lib/api.js';
+import { toast } from '../../lib/toast.js';
 import { actionColumns, setColumn, setRow, toggle } from '../../lib/permissionGrid.js';
 import { useMasterList, useMasterMutation } from '../masters/masterQueries.js';
 
 // The tick grid: rows = modules, columns = actions. Saved per role, stored in the DB,
 // checked by key on every request (never by role name).
-function Grid({ role, catalog, onSaved }) {
+function Grid({ role, catalog }) {
   const [permissions, setPermissions] = useState(role.permissions);
-  const [error, setError] = useState(null);
   const save = useMasterMutation('/roles', (body) =>
     api(`/roles/${role._id}/permissions`, { method: 'PUT', body }),
   );
@@ -95,15 +95,14 @@ function Grid({ role, catalog, onSaved }) {
             busy={save.isPending}
             disabled={!dirty}
             onClick={() => {
-              setError(null);
               save.mutate(
                 { permissions },
                 {
                   onSuccess: async () => {
                     await refreshSession().catch(() => {}); // your own menu follows at once
-                    onSaved();
+                    toast.success(`Permissions saved for ${role.name}`);
                   },
-                  onError: (err) => setError(err.message),
+                  onError: (err) => toast.error(err),
                 },
               );
             }}
@@ -112,11 +111,6 @@ function Grid({ role, catalog, onSaved }) {
           </Button>
         </div>
       </div>
-      {error && (
-        <div className="px-3 pb-3">
-          <Alert>{error}</Alert>
-        </div>
-      )}
     </div>
   );
 }
@@ -125,7 +119,6 @@ export function RolesPage() {
   const roles = useMasterList('/roles');
   const catalog = useMasterList('/permissions');
   const [selected, setSelected] = useState(null);
-  const [saved, setSaved] = useState(null);
 
   if (roles.isLoading || catalog.isLoading) return <Spinner />;
   if (roles.isError || catalog.isError)
@@ -154,25 +147,14 @@ export function RolesPage() {
             }`}
             onClick={() => {
               setSelected(r._id);
-              setSaved(null);
             }}
           >
             {r.name}
           </button>
         ))}
       </div>
-      {saved && (
-        <div className="mb-4">
-          <Alert tone="info">Saved {saved}.</Alert>
-        </div>
-      )}
       {/* key: switching role (or a newer saved version) starts from the stored permissions */}
-      <Grid
-        key={`${role._id}-${role.permissions.join()}`}
-        role={role}
-        catalog={catalog.data}
-        onSaved={() => setSaved(role.name)}
-      />
+      <Grid key={`${role._id}-${role.permissions.join()}`} role={role} catalog={catalog.data} />
     </>
   );
 }
