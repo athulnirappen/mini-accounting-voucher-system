@@ -47,7 +47,7 @@ npm run dev                                  # 5: UI on http://localhost:5173 (p
 | Command | What it does |
 |---|---|
 | `npm test` (backend) | 188 tests: Vitest + Supertest against a real in-memory replica set (`MongoMemoryReplSet`), with real transactions and no Mongoose mocks |
-| `npm test` (frontend) | 91 tests for the logic in `src/lib` (money maths, form bodies, auth refresh, permissions, report params, toasts) |
+| `npm test` (frontend) | 97 tests for the logic in `src/lib` (money maths, form bodies, auth refresh, permissions, report params, toasts) |
 | `npm run seed:reset` | Drops the demo data and seeds it again |
 | `npm run lint` / `npm run build` | ESLint + Prettier / production UI build |
 

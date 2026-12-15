@@ -25,3 +25,12 @@ export function masterSavedText(path, isNew) {
   if (!noun) return 'Changes saved';
   return `${noun} ${isNew ? 'created' : 'updated'}`;
 }
+
+// After a real login (not a page reload): the branch and role matter, because a user's
+// role can differ per branch.
+export function welcomeText(session) {
+  const name = session.user?.name;
+  const branch = session.branches?.find((b) => b.id === session.activeBranchId);
+  if (!branch) return `Welcome, ${name}.`;
+  return `Welcome, ${name}. You are in ${branch.code} · ${branch.name} as ${branch.role}.`;
+}

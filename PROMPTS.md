@@ -270,3 +270,17 @@ The vouchers it created are tagged `LIVE-CHECK`. `npm run seed:reset` removes th
 - **Browser check.** Headless Chrome drove a seeded local API through the real screens: save from the form (with a link to the voucher), edit, post a draft, cancel, set the lock date, a locked-period error, and a branch switch.
 - **One fix after the screenshots.** The toast covered the voucher form's sticky Save bar, so toasts moved to the top-right, under the header.
 - **No double messages.** The old saved / flash / action-error alerts were removed, so nothing is announced twice.
+
+---
+
+## 21. Welcome toast after login
+
+> when i logged in it does not show any toast message why
+
+> after loggin show success message
+
+**Why:** after logging in, the user should see at once which branch they are in and their role there, because the role can differ per branch.
+
+**Review:**
+- **Tests first.** A real login shows "Welcome, Accountant User. You are in DXB · Dubai as Accountant." Two more tests guard against regressions: a page reload, which restores the session from the cookie, stays quiet, and a failed login shows its error inline, not as a toast.
+- **Browser check.** The toast is raised on the login page, which has no toast area, and it appeared once the dashboard loaded. After a reload there was no toast.

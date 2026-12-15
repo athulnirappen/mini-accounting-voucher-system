@@ -1,5 +1,7 @@
 import { api, onSession, refreshSession, setAccessToken, setOnSessionExpired } from './api.js';
+import { welcomeText } from './feedback.js';
 import { queryClient } from './queryClient.js';
+import { toast } from './toast.js';
 
 // The logged-in session as a tiny store (read in React with useSession()).
 // status: 'loading' (restoring on page load) | 'auth' | 'anon'
@@ -48,6 +50,7 @@ export async function login({ email, password }) {
   const session = await api('/auth/login', { method: 'POST', body: { email, password } });
   queryClient.clear();
   signedIn(session);
+  toast.success(welcomeText(session)); // login only: restore() on a reload stays quiet
 }
 
 export async function logout() {
