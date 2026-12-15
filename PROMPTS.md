@@ -284,3 +284,27 @@ The vouchers it created are tagged `LIVE-CHECK`. `npm run seed:reset` removes th
 **Review:**
 - **Tests first.** A real login shows "Welcome, Accountant User. You are in DXB · Dubai as Accountant." Two more tests guard against regressions: a page reload, which restores the session from the cookie, stays quiet, and a failed login shows its error inline, not as a toast.
 - **Browser check.** The toast is raised on the login page, which has no toast area, and it appeared once the dashboard loaded. After a reload there was no toast.
+
+---
+
+## 22. Design polish (block 19)
+
+> yes
+
+(Approving the AI's proposed next step: "the design polish pass on the shared parts: header and sidebar, tables, status badges, buttons, login page and the voucher totals panel".)
+
+**Why:** the UI was clean but plain. The dashboard, the first screen after login, showed only three buttons and a list of permission keys, and the phone header was broken.
+
+**Review:** the main screens were screenshotted before and after in headless Chrome, at desktop and phone widths.
+- **App shell.** A dark sidebar with a logo, an icon per menu item, and the signed-in user and their role at the bottom. On phones it becomes a drawer, hidden from Tab while closed. The branch switcher is a pill in the top bar.
+- **Dashboard.** Receivables, payables, cash & bank, and profit for the current financial year, plus the latest vouchers and New voucher shortcuts.
+  - The figures come from the existing Trial Balance and P&L endpoints, so the backend is unchanged.
+  - Accounts are found by `systemKey` / `isCashBank`, never by name. That logic is in `lib/dashboard.js`, written test-first.
+  - Each part shows only with its permission: a Clerk sees no money tiles, and was checked in the browser.
+- **Login page.** A brand panel, and demo logins that say what each role can do.
+- **Shared styles.** Softer cards, buttons, inputs and page titles across every screen.
+- **Fixed after the screenshots:**
+  - a bright default scrollbar on the dark sidebar
+  - a negative receivables figure shown under "Customers owe you" (it now says "paid in advance")
+  - tiles filling a phone's whole first screen (now two per row)
+- **Regression.** The form save, edit, post, cancel, lock-date and branch-switch browser checks all passed again on the new layout.

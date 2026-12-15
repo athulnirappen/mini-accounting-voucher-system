@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
 import { useSession } from '../app/useSession.js';
+import { Icon } from '../components/icons.jsx';
 import { switchBranch } from '../lib/session.js';
 import { toast } from '../lib/toast.js';
 
@@ -18,21 +19,26 @@ export function BranchSwitcher() {
     onError: (err) => toast.error(err),
   });
 
+  const pill =
+    'flex min-w-0 items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-1 text-sm shadow-sm';
   if (branches.length <= 1) {
     return (
-      <span className="rounded-md bg-slate-100 px-2 py-1 text-sm text-slate-700">
-        {activeBranch?.code} · {activeBranch?.role}
+      <span className={`${pill} pr-3`}>
+        <Icon name="building" className="h-4 w-4 text-teal-700" />
+        <span className="font-medium text-slate-800">{activeBranch?.code}</span>
+        <span className="text-slate-500">{activeBranch?.role}</span>
       </span>
     );
   }
   return (
-    <div className="flex items-center gap-2">
+    <div className={pill}>
+      <Icon name="building" className="h-4 w-4 shrink-0 text-teal-700" />
       <label htmlFor="branch" className="sr-only">
         Branch
       </label>
       <select
         id="branch"
-        className="input w-auto py-1.5"
+        className="min-w-0 max-w-[11rem] cursor-pointer truncate rounded-full border-0 bg-transparent py-1 pl-0 pr-8 text-sm font-medium text-slate-800 focus:ring-2 focus:ring-teal-600/30 sm:max-w-none"
         value={activeBranch?.id ?? ''}
         disabled={mutation.isPending}
         onChange={(e) => mutation.mutate(e.target.value)}

@@ -5,10 +5,10 @@ export const Button = forwardRef(function Button(
   ref,
 ) {
   const styles = {
-    primary: 'bg-teal-700 text-white hover:bg-teal-800 disabled:bg-teal-700/50',
+    primary: 'bg-teal-700 text-white shadow-sm hover:bg-teal-800 disabled:bg-teal-700/50',
     secondary:
-      'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:text-slate-400',
-    danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/50',
+      'border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:text-slate-400',
+    danger: 'bg-red-600 text-white shadow-sm hover:bg-red-700 disabled:bg-red-600/50',
     ghost: 'text-slate-600 hover:bg-slate-100',
   };
   return (
@@ -17,7 +17,7 @@ export const Button = forwardRef(function Button(
       type="button"
       disabled={busy || props.disabled}
       aria-busy={busy || undefined}
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed ${styles[variant]} ${className}`}
       {...props}
     >
       {busy && <Spinner className="h-4 w-4" />}
@@ -65,7 +65,7 @@ export function Alert({ tone = 'error', children }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`rounded-md border px-3 py-2 text-sm ${tones[tone]}`}
+      className={`rounded-lg border px-3 py-2 text-sm ${tones[tone]}`}
     >
       {children}
     </div>
@@ -76,7 +76,7 @@ export function PageHeader({ title, subtitle, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex gap-2">{actions}</div>}
